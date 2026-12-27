@@ -29,7 +29,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _isDeleting = false;
-  String _selectedStatsRange = AppStrings.latest4;
+  int _userWeeks = ProfileStatsHelper.userWeekOptions.first;
+  int _adminMonths = ProfileStatsHelper.adminMonthOptions.last;
   final firestore = FirebaseFirestore.instance;
 
   /// Opens edit dialog and handles update/delete actions returned by the dialog
@@ -46,7 +47,13 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!mounted || res == null) return;
 
     if (res.updated) {
-      showAppSnackBar(context, message: AppStrings.profileUpdated);
+      showAppSnackBar(
+        context,
+        message: res.emailVerificationSent
+            ? AppStrings.emailVerificationSent
+            : AppStrings.profileUpdated,
+        duration: res.emailVerificationSent ? const Duration(seconds: 8) : null,
+      );
     } else if (res.readyToDelete) {
       await _deleteAccount(password: res.password);
     }
@@ -211,37 +218,70 @@ class _ProfilePageState extends State<ProfilePage> {
     required double statsDropdownWidth,
     required double chartHeight,
   }) {
+    // Admin see monthly visit stats and users see weekly completed classes
     return BorderCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildStatsHeader(statsDropdownWidth: statsDropdownWidth),
-          gapH10,
-          _buildStatsBody(currentUser, chartHeight: chartHeight),
-        ],
+      child: SimpleStreamView(
+        stream: DatabaseService().getUserData(currentUser.uid),
+        loading: cpi,
+        empty: cpi,
+        isEmpty: (doc) => !doc.exists,
+        builder: (doc) {
+          final isAdmin = doc.data()?['isAdmin'] == true;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildStatsHeader(
+                isAdmin: isAdmin,
+                statsDropdownWidth: statsDropdownWidth,
+              ),
+              gapH10,
+              isAdmin
+                  ? _buildAdminStats(chartHeight: chartHeight)
+                  : _buildUserStats(currentUser, chartHeight: chartHeight),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildStatsHeader({required double statsDropdownWidth}) {
+  Widget _buildStatsHeader({
+    required bool isAdmin,
+    required double statsDropdownWidth,
+  }) {
+    final options = isAdmin
+        ? ProfileStatsHelper.adminMonthOptions
+        : ProfileStatsHelper.userWeekOptions;
+    final unit = isAdmin ? AppStrings.monthsUnit : AppStrings.weeksUnit;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(AppStrings.statistics, style: AppTextStyles.vidaLoka32T),
         SizedBox(
           width: statsDropdownWidth,
-          child: CustomDropdownfield<String>(
-            value: _selectedStatsRange,
+          child: CustomDropdownfield<int>(
+            key: ValueKey(isAdmin),
+            value: isAdmin ? _adminMonths : _userWeeks,
             fontSize: 14,
-            items: [AppStrings.latest4, AppStrings.latest2, AppStrings.latest3]
+            items: options
                 .map(
-                  (choice) =>
-                      DropdownMenuItem(value: choice, child: Text(choice)),
+                  (choice) => DropdownMenuItem(
+                    value: choice,
+                    child: Text('${AppStrings.latest} $choice $unit'),
+                  ),
                 )
                 .toList(),
             onChanged: (choice) {
               if (choice == null) return;
-              setState(() => _selectedStatsRange = choice);
+              setState(() {
+                if (isAdmin) {
+                  _adminMonths = choice;
+                } else {
+                  _userWeeks = choice;
+                }
+              });
             },
           ),
         ),
@@ -249,34 +289,18 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // Admin see monthly clients stats and users see completed classes stats
-  Widget _buildStatsBody(User currentUser, {required double chartHeight}) {
-    return SimpleStreamView(
-      stream: DatabaseService().getUserData(currentUser.uid),
-      loading: cpi,
-      empty: cpi,
-      isEmpty: (doc) => !doc.exists,
-      builder: (doc) {
-        final userData = doc.data();
-        final isAdmin = userData?['isAdmin'] == true;
-
-        return isAdmin
-            ? _buildAdminStats(chartHeight: chartHeight)
-            : _buildUserStats(currentUser, chartHeight: chartHeight);
-      },
-    );
-  }
-
   Widget _buildAdminStats({required double chartHeight}) {
-    final months = ProfileStatsHelper.rangeToMonths(
-      _selectedStatsRange,
-      AppStrings.latest2,
-      AppStrings.latest3,
-    );
-    final buckets = ProfileStatsHelper.monthBuckets(months);
+    final buckets = ProfileStatsHelper.monthBuckets(_adminMonths);
 
     return SimpleStreamView(
-      stream: firestore.collection('classes').orderBy('dateRaw').snapshots(),
+      stream: firestore
+          .collection('classes')
+          .where(
+            'dateRaw',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(buckets.first),
+          )
+          .orderBy('dateRaw')
+          .snapshots(),
       loading: cpi,
       empty: cpi,
       isEmpty: (_) => false,
@@ -328,12 +352,10 @@ class _ProfilePageState extends State<ProfilePage> {
       isEmpty: (_) => false,
       builder: (snapshot) {
         final docs = snapshot.docs;
-        final weeks = ProfileStatsHelper.rangeToWeeks(
-          _selectedStatsRange,
-          AppStrings.latest2,
-          AppStrings.latest3,
+        final counts = ProfileStatsHelper.weeklyCompletedCounts(
+          docs,
+          _userWeeks,
         );
-        final counts = ProfileStatsHelper.weeklyCompletedCounts(docs, weeks);
         final totalCompleted = counts.fold<int>(0, (sums, v) => sums + v);
 
         return Container(

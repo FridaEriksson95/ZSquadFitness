@@ -28,10 +28,17 @@ class _BookingsPageState extends State<BookingsPage> {
     required DocumentReference<Map<String, dynamic>> bookingRef,
     required String classId,
   }) async {
-    await _bookingService.cancelBooking(
-      bookingRef: bookingRef,
-      classId: classId,
-    );
+    try {
+      await _bookingService.cancelBooking(
+        bookingRef: bookingRef,
+        classId: classId,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context);
+      showAppSnackBar(context, message: '${AppStrings.cancelFailed} $e');
+      return;
+    }
 
     if (!context.mounted) return;
     Navigator.pop(context);

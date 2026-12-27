@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/features/admin/helpers/upload_class_helper.dart';
 
 class UploadClassService {
@@ -16,7 +17,16 @@ class UploadClassService {
     required int repeatWeeks,
   }) async {
     if (classId != null) {
-      await _firestore.collection('classes').doc(classId).update(classData);
+      final classRef = _firestore.collection('classes').doc(classId);
+      await _firestore.runTransaction((transaction) async {
+        final snap = await transaction.get(classRef);
+        final booked = snap.data()?['spotsBooked'] ?? 0;
+        final total = classData['spotsTotal'] as int? ?? 0;
+        if (total < booked) {
+          throw '${AppStrings.spotsBelowBooked} ($booked)';
+        }
+        transaction.update(classRef, classData);
+      });
       return;
     }
 

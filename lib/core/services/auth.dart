@@ -34,13 +34,11 @@ class AuthService {
       }
 
       final User userDetails = result.user!;
-      final userInfoMap = {
+      await DatabaseService().createUserIfMissing(userDetails.uid, {
         "Name": userDetails.displayName ?? AppStrings.zsquader,
         "Email": userDetails.email,
         "Id": userDetails.uid,
-        'createdAt': DateTime.now().toIso8601String(),
-      };
-      await DatabaseService().addUserData(userInfoMap, userDetails.uid);
+      });
 
       return userDetails;
     } on FirebaseAuthException catch (e) {
@@ -67,14 +65,12 @@ class AuthService {
       final User userDetails = result.user!;
       await userDetails.updateDisplayName(name.trim());
 
-      final userInfoMap = {
+      await DatabaseService().createUserIfMissing(userDetails.uid, {
         "Name": name.trim(),
         "Email": userDetails.email,
         "Id": userDetails.uid,
         "Phone": phone.trim(),
-        'createdAt': DateTime.now().toIso8601String(),
-      };
-      await DatabaseService().addUserData(userInfoMap, userDetails.uid);
+      });
 
       return userDetails;
     } on FirebaseAuthException catch (e) {
@@ -109,7 +105,9 @@ class AuthService {
         password: password,
       );
 
-      return result.user!;
+      final user = result.user!;
+      await DatabaseService().syncEmail(user.uid, user.email);
+      return user;
     } on FirebaseAuthException catch (e) {
       String errorMessage;
       switch (e.code) {
@@ -181,6 +179,8 @@ class AuthService {
       );
 
       await user.reauthenticateWithCredential(cred);
+    } else if (providerIds.contains('google.com') && kIsWeb) {
+      await user.reauthenticateWithPopup(GoogleAuthProvider());
     } else if (providerIds.contains('google.com')) {
       final googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) throw Exception(AppStrings.googleSignInCancel);

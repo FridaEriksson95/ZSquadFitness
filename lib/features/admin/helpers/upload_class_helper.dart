@@ -59,17 +59,7 @@ class UploadClassHelper {
 
     if (day == null || month == null) return null;
 
-    int hour = 0, minute = 0;
-    final timeStr = timeTextRaw.trim();
-
-    if (timeStr.isNotEmpty) {
-      final startPart = timeStr.split(' - ').first.trim();
-      final timeParts = startPart.replaceAll('.', ':').split(':');
-      if (timeParts.length >= 2) {
-        hour = int.tryParse(timeParts[0]) ?? 0;
-        minute = int.tryParse(timeParts[1]) ?? 0;
-      }
-    }
+    final (hour, minute) = _parseStartTime(timeTextRaw);
 
     var parsed = DateTime(now.year, month, day, hour, minute);
     if (parsed.isBefore(now.subtract(const Duration(days: 1)))) {
@@ -82,6 +72,25 @@ class UploadClassHelper {
       );
     }
     return parsed;
+  }
+
+  /// Combines a picked date with the start of a time range like '17.00 - 18.00'
+  static DateTime combineDateAndTime({
+    required DateTime date,
+    required String timeTextRaw,
+  }) {
+    final (hour, minute) = _parseStartTime(timeTextRaw);
+    return DateTime(date.year, date.month, date.day, hour, minute);
+  }
+
+  static (int, int) _parseStartTime(String timeTextRaw) {
+    final timeStr = timeTextRaw.trim();
+    if (timeStr.isEmpty) return (0, 0);
+
+    final startPart = timeStr.split(' - ').first.trim();
+    final timeParts = startPart.replaceAll('.', ':').split(':');
+    if (timeParts.length < 2) return (0, 0);
+    return (int.tryParse(timeParts[0]) ?? 0, int.tryParse(timeParts[1]) ?? 0);
   }
 
   /// Formats the date like 'Söndag 15 mars'

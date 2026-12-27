@@ -54,7 +54,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     super.dispose();
   }
 
-/// Validates email and phone inputs before saving profile changes
+  /// Validates email and phone inputs before saving profile changes
   String? _validateInputs({required String email, required String phone}) {
     if (email.isEmpty) return AppStrings.submitEmail;
     if (phone.isEmpty) return AppStrings.phoneReq;
@@ -64,7 +64,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     return validatePhone(phone);
   }
 
-/// Saves profile updates and closes dialog on success
+  /// Saves profile updates and closes dialog on success
   Future<void> _save() async {
     setState(() {
       _isSaving = true;
@@ -94,7 +94,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     }
 
     try {
-      await _profileEditorService.saveProfile(
+      final verificationSent = await _profileEditorService.saveProfile(
         user: user,
         name: name,
         email: email,
@@ -103,7 +103,10 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       );
 
       if (!mounted) return;
-      Navigator.pop(context, true);
+      Navigator.pop(
+        context,
+        verificationSent ? {'action': 'emailVerificationSent'} : true,
+      );
     } catch (e) {
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
@@ -112,7 +115,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     }
   }
 
-/// Opens delete account confirmation and returns delete action to parent page
+  /// Opens delete account confirmation and returns delete action to parent page
   Future<void> _confirmDeleteAccount() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;

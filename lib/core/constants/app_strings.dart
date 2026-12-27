@@ -7,7 +7,7 @@ class AppStrings {
   static const String spots = 'platser';
   static const String deleteClass = 'Ta bort pass';
   static const String confirmDelete =
-      'Är du säker på att du vill ta bort detta pass?';
+      'Är du säker på att du vill ta bort detta pass? Bokade deltagare får ett mejl om att passet är inställt.';
   static const String deleteBtn = 'Ta bort';
   static const String deleteConfirmation = 'Passet har tagits bort';
   static const String allClasses = 'Alla';
