@@ -19,6 +19,10 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  // Fixed for the lifetime of the page so the query isn't rebuilt on every frame,
+  // classes that pass while the app is open are filtered by upcomingOnly
+  final DateTime _startOfToday = DateUtils.dateOnly(DateTime.now());
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
@@ -78,6 +82,10 @@ class _HomePageState extends State<HomePage> {
             SimpleStreamView<QuerySnapshot<Map<String, dynamic>>>(
               stream: firestore
                   .collection('classes')
+                  .where(
+                    'dateRaw',
+                    isGreaterThanOrEqualTo: Timestamp.fromDate(_startOfToday),
+                  )
                   .orderBy('dateRaw')
                   .snapshots(),
               loading: cpi,
