@@ -29,6 +29,8 @@ class AppStrings {
       'Ogiltigt datum – skriv t.ex. "11 mars" eller "Ons 11 mars"';
   static const String saveClass = 'Pass sparat!';
   static const String errorSave = 'Fel vid sparande:';
+  static const String spotsBelowBooked =
+      'Antal platser kan inte vara färre än antal bokade';
   static const String editClass = 'Redigera pass';
   static const String nameClass = 'Namn på pass';
   static const String pickTime = 'Välj tid';
@@ -75,21 +77,27 @@ class AppStrings {
   static const String profileTitle = 'PROFIL';
   static const String logoutBtn = 'Logga ut';
   static const String statistics = 'STATISTIK';
-  static const String latest4 = 'Senaste 4 veckorna';
-  static const String latest2 = '2 månader';
-  static const String latest3 = '3 månader';
+  static const String latest = 'Senaste';
+  static const String weeksUnit = 'veckorna';
+  static const String monthsUnit = 'månaderna';
   static const String completedClasses = 'Utförda pass';
   static const String noProfileData = 'Kunde inte hämta profilinformation ';
   static const String pwReq = 'Lösenord krävs';
   static const String googleSignInCancel = 'Google inloggning avbröts';
   static const String failedToDelete = 'Kunde inte radera konto:';
-  static const String clients = 'Deltagare';
+  static const String clients = 'Bokade besök';
 
   //EditProfileDialog
   static const String editProfileTitle = 'ÄNDRA PROFILINFO';
   static const String save = 'SPARA';
   static const String saving = 'Sparar...';
   static const String profileUpdated = 'Uppdateringar sparade!';
+  static const String emailVerificationSent =
+      'Uppdateringar sparade! Klicka på länken vi skickat till din nya epost och logga sedan in igen.';
+  static const String emailManagedByGoogle =
+      'Eposten hör till ditt Google-konto och kan inte ändras här';
+  static const String reloginToChangeEmail =
+      'Logga ut och in igen för att kunna byta epost';
   static const String deleteAccount = 'Radera konto';
   static const String deleteInfo =
       'Detta tar bort ditt konto & dina bokningar permanent. '
@@ -174,6 +182,10 @@ class AppStrings {
   static const String classFull =
       'Passet är fullbokat, mejla oss för att kontrollera tillgänglighet.';
   static const String classRemoved = 'Passet finns inte längre';
+  static const String alreadyBooked = 'Du är redan bokad på detta pass';
+  static const String repeatSkippedFull =
+      'av de upprepade passen var fullbokade och bokades inte';
+  static const String cancelFailed = 'Avbokningen misslyckades:';
   static const String noAvailableRepeatDays =
       'Inga tillgängliga dagar för upprepning hittades';
 

@@ -1,0 +1,102 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // isAdmin can only be set from the Firebase console or the Admin SDK,
+    // the rules for /users below block clients from writing it.
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.get('isAdmin', false) == true;
+    }
+
+    function classPath(classId) {
+      return /databases/$(database)/documents/classes/$(classId);
+    }
+
+    // Bookings use the class id as document id, one booking per user and class.
+    function bookingPath(uid, classId) {
+      return /databases/$(database)/documents/users/$(uid)/bookings/$(classId);
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && !('isAdmin' in request.resource.data)
+        && request.resource.data.get('Id', uid) == uid;
+
+      allow update: if isOwner(uid)
+        && !changedKeys().hasAny(['isAdmin', 'Id', 'createdAt']);
+
+      // Account deletion runs through the deleteUserAccountData function.
+      allow delete: if false;
+
+      match /bookings/{classId} {
+        allow read: if isOwner(uid) || isAdmin();
+
+        // Booking must be created in the same transaction that increments
+        // spotsBooked on the class, and only while there are spots left.
+        allow create: if isOwner(uid)
+          && request.resource.data.classId == classId
+          && request.resource.data.confirmationStatus in ['pending', 'skipped']
+          && exists(classPath(classId))
+          && getAfter(classPath(classId)).data.spotsBooked
+            == get(classPath(classId)).data.spotsBooked + 1
+          && getAfter(classPath(classId)).data.spotsBooked
+            <= get(classPath(classId)).data.spotsTotal;
+
+        // Confirmation status is written by Cloud Functions only.
+        allow update: if false;
+
+        allow delete: if isAdmin() || (isOwner(uid) && (
+          !exists(classPath(classId))
+          || get(classPath(classId)).data.spotsBooked == 0
+          || getAfter(classPath(classId)).data.spotsBooked
+            == get(classPath(classId)).data.spotsBooked - 1
+        ));
+      }
+    }
+
+    // ClassInfoPage lists every booking for a class with a collection group query.
+    match /{path=**}/bookings/{bookingId} {
+      allow read: if isAdmin();
+    }
+
+    match /classes/{classId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+
+      // Participants may only move spotsBooked by one, together with
+      // creating or deleting their own booking in the same transaction.
+      allow update: if isAdmin() || (signedIn()
+        && changedKeys().hasOnly(['spotsBooked'])
+        && (
+          (
+            request.resource.data.spotsBooked == resource.data.spotsBooked + 1
+            && request.resource.data.spotsBooked <= resource.data.spotsTotal
+            && !exists(bookingPath(request.auth.uid, classId))
+            && existsAfter(bookingPath(request.auth.uid, classId))
+          ) || (
+            request.resource.data.spotsBooked == resource.data.spotsBooked - 1
+            && request.resource.data.spotsBooked >= 0
+            && exists(bookingPath(request.auth.uid, classId))
+            && !existsAfter(bookingPath(request.auth.uid, classId))
+          )
+        ));
+    }
+  }
+}
