@@ -1,11 +1,12 @@
 {
-    "name": "zsquadfitness",
-    "short_name": "zsquadfitness",
+    "name": "Z Squad fitness",
+    "short_name": "Z Squad",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#01110F",
+    "theme_color": "#01110F",
+    "description": "Boka Zumba- och träningspass med Z Squad fitness i Västerås.",
+    "lang": "sv",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
