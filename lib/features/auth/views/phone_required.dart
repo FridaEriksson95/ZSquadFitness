@@ -45,8 +45,9 @@ class _PhoneRequiredPageState extends State<PhoneRequiredPage> {
           .doc(widget.userId)
           .set({'Phone': phone}, SetOptions(merge: true));
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         showAppSnackBar(context, message: '${AppStrings.unknownError} $e');
+      }
     }
     if (!mounted) return;
     setState(() => _saving = false);
