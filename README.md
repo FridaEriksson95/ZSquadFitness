@@ -52,8 +52,8 @@ Projektets uppgifter, roadmap och planering finns på Trello:
 1. Klona repot
 
    ```bash
-   git clone https://github.com/din-användare/zsquad-fitness.git
-   cd zsquad-fitness
+   git clone https://github.com/FridaEriksson95/ZSquadFitness.git
+   cd ZSquadFitness
    flutter pub get
    dart pub global activate flutterfire_cli
    flutterfire configure --project=(projekt namn)
@@ -66,7 +66,63 @@ Projektets uppgifter, roadmap och planering finns på Trello:
 - Ladda ner google-services.json (Android) → placera i android/app/
 - Ladda ner GoogleService-Info.plist (iOS) → placera i ios/Runner/
 - Aktivera Email/Password och Google i Authentication
-- Skapa Firestore-databas (testläge under utveckling)
+- Skapa Firestore-databas (välj en EU-region, t.ex. `europe-west1`)
+- Gör dig själv till admin: Firestore → `users/{ditt uid}` → lägg till fältet `isAdmin` (boolean) = `true`.
+  Fältet kan bara ändras i konsolen, appen och deltagarna kan inte skriva det.
+
+## 🔐 Säkerhetsregler och index
+Reglerna för Firestore ligger i `firestore.rules` och indexen i `firestore.indexes.json`.
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy --only firestore
+```
+
+Reglerna kräver att en bokning har passets id som dokument-id (`users/{uid}/bookings/{classId}`).
+Gamla testbokningar med slumpade id kan inte avbokas av deltagaren, rensa dem i konsolen innan lansering.
+
+### Testa reglerna
+Kräver Java 25+ för Firestore-emulatorn.
+
+```bash
+cd test/firestore_rules
+npm install
+npm test
+```
+
+### Enhetstester för appen
+```bash
+flutter test
+```
+
+## ☁️ Cloud Functions
+```bash
+firebase functions:secrets:set RESEND_API_KEY
+firebase deploy --only functions
+```
+- `sendBookingConfirmation` – bokningsbekräftelse via Resend
+- `deleteUserAccountData` – raderar konto och bokningar
+- `onClassDeleted` – tar bort bokningar och mejlar deltagarna när ett kommande pass raderas
+- `onClassUpdated` – uppdaterar titel, tid och plats på bokningarna när ett pass ändras
+
+## 🌐 Webbversion på zsquadfitness.se
+```bash
+flutter build web --release
+firebase deploy --only hosting
+```
+Koppla domänen:
+1. Firebase Console → Hosting → *Add custom domain* → t.ex. `app.zsquadfitness.se`.
+2. Lägg in DNS-posterna Firebase visar där domänens DNS hanteras (Cloudflare om namnservrarna pekar dit, annars Loopia DNS).
+   I Cloudflare: sätt posten till *DNS only* (grå moln), annars kan Firebase inte utfärda certifikatet.
+3. Firebase Console → Authentication → Settings → *Authorized domains* → lägg till domänen, annars fungerar inte Google-inloggning på webben.
+
+## 🚀 Inför release i App Store och Google Play
+- Byt app-id från `com.example.zsquadfitness` (Android `applicationId`/`namespace`, iOS `PRODUCT_BUNDLE_IDENTIFIER`)
+  innan första uppladdningen, registrera de nya apparna i Firebase och kör `flutterfire configure` igen.
+- Android: skapa en release-nyckel och lägg till dess SHA-1 i Firebase (krävs för Google-inloggning).
+- iOS: lägg till *Sign in with Apple* (krävs av Apple när Google-inloggning erbjuds).
+- Integritetspolicy på zsquadfitness.se (krävs av båda butikerna och GDPR).
 
 ## 📌 Status
 Detta är ett aktivt examensarbete/projekt under vidareutveckling.
