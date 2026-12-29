@@ -269,7 +269,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 .map(
                   (choice) => DropdownMenuItem(
                     value: choice,
-                    child: Text('${AppStrings.latest} $choice $unit'),
+                    child: Text('$choice $unit'),
                   ),
                 )
                 .toList(),

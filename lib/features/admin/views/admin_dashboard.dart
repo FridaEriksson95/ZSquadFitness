@@ -255,14 +255,19 @@ Widget _buildClassCard(
                       data['date'] ?? AppStrings.cantFindDate,
                       style: AppTextStyles.vidaLoka24G,
                     ),
-                    Text(data['time'] ?? '', style: AppTextStyles.vidaLoka16W),
+                    Text(
+                      '${data['title'] ?? AppStrings.zumba}  •  ${data['time'] ?? ''}',
+                      style: AppTextStyles.vidaLoka16W,
+                    ),
                     Text(
                       data['locationName'] ?? '',
                       style: AppTextStyles.geist14W,
                     ),
                     Text(
-                      '${data['spotsTotal'] ?? 0} ${AppStrings.spots}',
-                      style: AppTextStyles.geist14W,
+                      '${data['spotsBooked'] ?? 0}/${data['spotsTotal'] ?? 0} ${AppStrings.bookedSpots}',
+                      style: AppTextStyles.geist14W.copyWith(
+                        color: AppColors.neonGreen,
+                      ),
                     ),
                   ],
                 ),
