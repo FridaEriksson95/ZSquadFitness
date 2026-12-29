@@ -122,7 +122,7 @@ flutter build web --release
 firebase deploy --only hosting
 ```
 Koppla domänen:
-1. Firebase Console → Hosting → *Add custom domain* → t.ex. `app.zsquadfitness.se`.
+1. Firebase Console → Hosting → *Add custom domain* → `zsquadfitness.se`, och lägg även till `www.zsquadfitness.se` som omdirigering till den.
 2. Lägg in DNS-posterna Firebase visar där domänens DNS hanteras (Cloudflare om namnservrarna pekar dit, annars Loopia DNS).
    I Cloudflare: sätt posten till *DNS only* (grå moln), annars kan Firebase inte utfärda certifikatet.
 3. Firebase Console → Authentication → Settings → *Authorized domains* → lägg till domänen, annars fungerar inte Google-inloggning på webben.

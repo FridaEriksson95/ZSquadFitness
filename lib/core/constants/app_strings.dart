@@ -205,7 +205,8 @@ class AppStrings {
       'Genom att skapa ett konto godkänner du vår';
   static const String privacyPolicyRead = 'Läs vår';
   static const String privacyPolicyUrl =
-      'https://zsquadfitness.web.app/integritetspolicy.html';
+      'https://zsquadfitness.se/integritetspolicy.html';
+  static const String privacyPolicyPath = '/integritetspolicy.html';
   static const String cantOpenLink = 'Kunde inte öppna länken';
   static const String noEmailsToSendTo = 'Inga giltiga eposter att mejla till';
 
