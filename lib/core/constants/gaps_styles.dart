@@ -313,7 +313,7 @@ final bgLoginRegister = BoxDecoration(
   image: DecorationImage(
     image: AssetImage(AppAssets.background),
     fit: BoxFit.cover,
-    alignment: Alignment.center,
+    alignment: Alignment.bottomCenter,
   ),
 );
 

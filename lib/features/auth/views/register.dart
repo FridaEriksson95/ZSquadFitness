@@ -52,7 +52,6 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
       body: Container(
         width: context.screenWidth,
         height: context.screenHeight,
-        decoration: bgLoginRegister,
         child: Column(
           children: [
             Expanded(
