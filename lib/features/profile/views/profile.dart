@@ -355,10 +355,8 @@ class _ProfilePageState extends State<ProfilePage> {
       isEmpty: (_) => false,
       builder: (snapshot) {
         final docs = snapshot.docs;
-        final counts = ProfileStatsHelper.weeklyCompletedCounts(
-          docs,
-          _userWeeks,
-        );
+        final buckets = ProfileStatsHelper.weekBuckets(_userWeeks);
+        final counts = ProfileStatsHelper.weeklyCompletedCounts(docs, buckets);
         final totalCompleted = counts.fold<int>(0, (sums, v) => sums + v);
 
         return Container(
@@ -375,7 +373,7 @@ class _ProfilePageState extends State<ProfilePage> {
               gapH10,
               SizedBox(
                 height: chartHeight,
-                child: ProfileWeeklyCharts(counts: counts),
+                child: ProfileWeeklyCharts(counts: counts, weeks: buckets),
               ),
             ],
           ),
