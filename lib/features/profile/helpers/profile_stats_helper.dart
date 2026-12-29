@@ -2,17 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Helper for profile statistics charts (admin and user)
 class ProfileStatsHelper {
-  static int rangeToMonths(String range, String latest2, String latest3) {
-    if (range == latest2) return 2;
-    if (range == latest3) return 3;
-    return 4;
-  }
-
-  static int rangeToWeeks(String range, String latest2, String latest3) {
-    if (range == latest2) return 8;
-    if (range == latest3) return 12;
-    return 4;
-  }
+  static const List<int> userWeekOptions = [4, 8, 12];
+  static const List<int> adminMonthOptions = [2, 3, 4];
 
   static List<DateTime> monthBuckets(int months) {
     final now = DateTime.now();

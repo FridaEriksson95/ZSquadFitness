@@ -39,10 +39,16 @@ class _PhoneRequiredPageState extends State<PhoneRequiredPage> {
       return;
     }
     setState(() => _saving = true);
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.userId)
-        .update({'Phone': phone});
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userId)
+          .set({'Phone': phone}, SetOptions(merge: true));
+    } catch (e) {
+      if (mounted) {
+        showAppSnackBar(context, message: '${AppStrings.unknownError} $e');
+      }
+    }
     if (!mounted) return;
     setState(() => _saving = false);
   }

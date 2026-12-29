@@ -134,18 +134,17 @@ class _BookingDialogState extends State<BookingDialog> {
       await _bookingService.bookSingleClass(
         user: user,
         classId: widget.classId,
-        classData: widget.classData,
         sendConfirmation: _sendConfirmation,
       );
+      var repeatResult = const RepeatBookingResult();
       if (_repeatBooking && _availableRepeatWeekdays.isNotEmpty) {
         final weeks = _repeatWeeksToInt(_repeatWeeks);
         final targetWeekday = ClassScheduleHelper.weekdayFromLabel(_repeatDay);
 
-        await _bookingService.bookRepeating(
-          repeatBooking: _repeatBooking,
+        repeatResult = await _bookingService.bookRepeatingClasses(
+          baseClassData: widget.classData,
           weeks: weeks,
           targetWeekday: targetWeekday,
-          classData: widget.classData,
           sendConfirmation: _sendConfirmation,
         );
       }
@@ -153,6 +152,12 @@ class _BookingDialogState extends State<BookingDialog> {
       if (!mounted) return;
       Navigator.pop(context);
       _showSuccessDialog();
+      if (repeatResult.full > 0 && widget.parentContext.mounted) {
+        showAppSnackBar(
+          widget.parentContext,
+          message: '${repeatResult.full} ${AppStrings.repeatSkippedFull}',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       Navigator.pop(context);

@@ -6,10 +6,12 @@ import 'package:zsquadfitness/features/profile/views/edit_profile_dialog.dart';
 class EditProfileResult {
   final bool updated;
   final bool readyToDelete;
+  final bool emailVerificationSent;
   final String? password;
 
   const EditProfileResult({
     this.updated = false,
+    this.emailVerificationSent = false,
     this.readyToDelete = false,
     this.password,
   });
@@ -29,6 +31,14 @@ class ProfileDialogHelper {
 
     if (result == true) {
       return const EditProfileResult(updated: true);
+    }
+
+    if (result is Map<String, dynamic> &&
+        result['action'] == 'emailVerificationSent') {
+      return const EditProfileResult(
+        updated: true,
+        emailVerificationSent: true,
+      );
     }
 
     if (result is Map<String, dynamic> && result['action'] == 'readyToDelete') {

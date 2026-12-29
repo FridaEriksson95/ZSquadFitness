@@ -1,15 +1,10 @@
-/**
- * Import function triggers from their respective submodules:
- *
- * import {onCall} from "firebase-functions/v2/https";
- * import {onDocumentWritten} from "firebase-functions/v2/firestore";
- *
- * See a full list of supported triggers at https://firebase.google.com/docs/functions
- */
-
 import {onCall, HttpsError} from "firebase-functions/v2/https";
 import {setGlobalOptions} from "firebase-functions";
-import {onDocumentCreated} from "firebase-functions/v2/firestore";
+import {
+  onDocumentCreated,
+  onDocumentDeleted,
+  onDocumentUpdated,
+} from "firebase-functions/v2/firestore";
 import {defineSecret} from "firebase-functions/params";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
@@ -18,6 +13,150 @@ import {Resend} from "resend";
 admin.initializeApp();
 
 setGlobalOptions({maxInstances: 10, region: "europe-west1"});
+
+const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
+const FROM_ADDRESS = "ZSquad Fitness <noreply@zsquadfitness.se>";
+
+const ConfirmationStatus = {
+  pending: "pending",
+  skipped: "skipped",
+  sent: "sent",
+  failed: "failed",
+} as const;
+
+/** Class fields that are copied onto every booking document */
+const BOOKING_COPY_FIELDS = [
+  "title",
+  "date",
+  "time",
+  "dateRaw",
+  "locationName",
+  "locationAddress",
+  "room",
+] as const;
+
+type DocData = admin.firestore.DocumentData;
+
+/**
+ * Commits deletes or updates in batches below Firestore's 500 write limit.
+ * @param {Function} apply adds one write for the given doc to the batch
+ * @param {admin.firestore.QueryDocumentSnapshot[]} docs docs to write
+ */
+async function commitInBatches(
+  apply: (
+    batch: admin.firestore.WriteBatch,
+    doc: admin.firestore.QueryDocumentSnapshot,
+  ) => void,
+  docs: admin.firestore.QueryDocumentSnapshot[],
+): Promise<void> {
+  const db = admin.firestore();
+  for (let i = 0; i < docs.length; i += 450) {
+    const batch = db.batch();
+    docs.slice(i, i + 450).forEach((doc) => apply(batch, doc));
+    await batch.commit();
+  }
+}
+
+/**
+ * Escapes text before it is placed in email HTML.
+ * @param {unknown} value raw value from Firestore
+ * @return {string} HTML safe text, "-" when missing
+ */
+function escapeHtml(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "-";
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Renders one label/value row in the class details box.
+ * @param {string} label row label
+ * @param {unknown} value row value
+ * @return {string} HTML
+ */
+function detailRow(label: string, value: unknown): string {
+  return `
+          <div style="margin-bottom:12px;">
+            <div style="font-size:12px;color:#7f8b96;
+            text-transform:uppercase;letter-spacing:0.8px;">
+              ${label}
+            </div>
+            <div style="font-size:16px;color:#ffffff;">
+              ${escapeHtml(value)}
+            </div>
+          </div>`;
+}
+
+/**
+ * Shared dark email layout with the class details.
+ * @param {object} opts email texts and class data
+ * @return {string} HTML
+ */
+function classEmailHtml(opts: {
+  heading: string;
+  clientName: unknown;
+  intro: string;
+  outro: string;
+  classData: DocData;
+}): string {
+  const c = opts.classData;
+  return `
+  <div style="margin:0;padding:0;
+  background-color:#0b0f14;
+  font-family:Arial,Helvetica,sans-serif;color:#ffffff;">
+    <div style="max-width:600px;margin:0 auto;padding:32px 20px;">
+      <div style="text-align:center;margin-bottom:24px;">
+        <h1 style="margin:0;font-size:28px;
+        letter-spacing:0.5px;color:#9dff00;">
+          ZSquad Fitness
+        </h1>
+        <p style="margin:8px 0 0 0;font-size:15px;color:#cfd6dd;">
+          ${opts.heading}
+        </p>
+      </div>
+      <div style="background-color:#121821;
+      border:1px solid rgba(157,255,0,0.25);
+      border-radius:18px;padding:24px;
+      box-shadow:0 8px 24px rgba(0,0,0,0.25);">
+        <p style="margin:0 0 18px 0;font-size:16px;color:#ffffff;">
+          Hej ${escapeHtml(opts.clientName)}!
+        </p>
+        <p style="margin:0 0 20px 0;
+        font-size:15px;line-height:1.6;color:#cfd6dd;">
+          ${opts.intro}
+        </p>
+        <div style="background-color:#0f141b;
+        border-radius:14px;padding:18px 16px;">
+          ${detailRow("Pass", c.title)}
+          ${detailRow("Datum", c.date)}
+          ${detailRow("Tid", c.time)}
+          ${detailRow("Plats", c.locationName)}
+          ${detailRow("Adress", c.locationAddress)}
+          ${detailRow("Sal", c.room)}
+        </div>
+        <div style="margin-top:22px;padding:14px 16px;
+        border-radius:12px;
+        background-color:rgba(53,222,203,0.10);
+        border:1px solid rgba(53,222,203,0.25);">
+          <p style="margin:0;font-size:14px;
+          line-height:1.6;color:#d8fffa;">
+            ${opts.outro}
+          </p>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:24px;">
+        <p style="margin:0;font-size:13px;color:#7f8b96;">
+          Detta är ett automatiskt skickat mejl från ZSquad Fitness.
+        </p>
+      </div>
+    </div>
+  </div>
+`;
+}
 
 export const deleteUserAccountData = onCall(
   {region: "europe-west1"},
@@ -30,7 +169,6 @@ export const deleteUserAccountData = onCall(
     const uid = request.auth.uid;
     const db = admin.firestore();
 
-
     const bookingRef = db.collection("users").doc(uid)
       .collection("bookings");
     const bookingsSnap = await bookingRef.get();
@@ -42,30 +180,25 @@ export const deleteUserAccountData = onCall(
       classCounts.set(classId, (classCounts.get(classId) ?? 0) + 1);
     }
 
+    // Only upcoming classes get their spot back, past classes keep their
+    // count so the admin statistics don't change afterwards.
+    const now = admin.firestore.Timestamp.now();
     for (const [classId, count] of classCounts.entries()) {
       const classRef = db.collection("classes").doc(classId);
       await db.runTransaction(async (tx) => {
         const snap = await tx.get(classRef);
         if (!snap.exists) return;
+        const dateRaw = snap.data()?.dateRaw as
+          admin.firestore.Timestamp | undefined;
+        if (dateRaw && dateRaw.toMillis() < now.toMillis()) return;
         const booked = Number(snap.data()?.spotsBooked ?? 0);
         tx.update(classRef, {spotsBooked:
           Math.max(0, booked - count)});
       });
     }
 
-    let batch = db.batch();
-    let opCount = 0;
-    for (const doc of bookingsSnap.docs) {
-      batch.delete(doc.ref);
-      opCount++;
-      if (opCount === 450) {
-        await batch.commit();
-        batch = db.batch();
-        opCount = 0;
-      }
-    }
-
-    if (opCount > 0) await batch.commit();
+    await commitInBatches((batch, doc) => batch.delete(doc.ref),
+      bookingsSnap.docs);
 
     await db.collection("users").doc(uid).delete();
 
@@ -74,15 +207,6 @@ export const deleteUserAccountData = onCall(
     return {ok: true};
   },
 );
-
-const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
-
-const ConfirmationStatus = {
-  pending: "pending",
-  skipped: "skipped",
-  sent: "sent",
-  failed: "failed",
-} as const;
 
 export const sendBookingConfirmation = onDocumentCreated(
   {
@@ -143,109 +267,16 @@ export const sendBookingConfirmation = onDocumentCreated(
 
     try {
       await resend.emails.send({
-        from: "ZSquad Fitness <noreply@zsquadfitness.se>",
+        from: FROM_ADDRESS,
         to: clientEmail,
         subject: `Bokningsbekräftelse: ${booking.title ?? "Pass"}`,
-        html: `
-  <div style="margin:0;padding:0;
-  background-color:#0b0f14;
-  font-family:Arial,Helvetica,sans-serif;color:#ffffff;">
-    <div style="max-width:600px;margin:0 auto;padding:32px 20px;">
-      <div style="text-align:center;margin-bottom:24px;">
-        <h1 style="margin:0;font-size:28px;
-        letter-spacing:0.5px;color:#9dff00;">
-          ZSquad Fitness
-        </h1>
-        <p style="margin:8px 0 0 0;font-size:15px;color:#cfd6dd;">
-          Din bokning är bekräftad
-        </p>
-      </div>
-      <div style="background-color:#121821;
-      border:1px solid rgba(157,255,0,0.25);
-      border-radius:18px;padding:24px;
-      box-shadow:0 8px 24px rgba(0,0,0,0.25);">
-        <p style="margin:0 0 18px 0;font-size:16px;color:#ffffff;">
-          Hej ${clientName}!
-        </p>
-        <p style="margin:0 0 20px 0;
-        font-size:15px;line-height:1.6;color:#cfd6dd;">
-          Du är nu bokad på följande pass:
-        </p>
-        <div style="background-color:#0f141b;
-        border-radius:14px;padding:18px 16px;">
-          <div style="margin-bottom:12px;">
-            <div style="font-size:12px;color:#7f8b96;
-            text-transform:uppercase;letter-spacing:0.8px;">
-              Pass
-            </div>
-            <div style="font-size:18px;font-weight:bold;color:#ffffff;">
-              ${booking.title ?? "-"}
-            </div>
-          </div>
-          <div style="margin-bottom:12px;">
-            <div style="font-size:12px;color:#7f8b96;
-            text-transform:uppercase;letter-spacing:0.8px;">
-              Datum
-            </div>
-            <div style="font-size:16px;color:#ffffff;">
-              ${booking.date ?? "-"}
-            </div>
-          </div>
-          <div style="margin-bottom:12px;">
-            <div style="font-size:12px;color:#7f8b96;
-            text-transform:uppercase;letter-spacing:0.8px;">
-              Tid
-            </div>
-            <div style="font-size:16px;color:#ffffff;">
-              ${booking.time ?? "-"}
-            </div>
-          </div>
-          <div style="margin-bottom:12px;">
-            <div style="font-size:12px;color:#7f8b96;
-            text-transform:uppercase;letter-spacing:0.8px;">
-              Plats
-            </div>
-            <div style="font-size:16px;color:#ffffff;">
-              ${booking.locationName ?? "-"}
-            </div>
-          </div>
-          <div style="margin-bottom:12px;">
-            <div style="font-size:12px;color:#7f8b96;
-            text-transform:uppercase;letter-spacing:0.8px;">
-              Adress
-            </div>
-            <div style="font-size:16px;color:#ffffff;">
-              ${booking.locationAddress ?? "-"}
-            </div>
-          </div>
-          <div>
-            <div style="font-size:12px;color:#7f8b96;
-            text-transform:uppercase;letter-spacing:0.8px;">
-              Sal
-            </div>
-            <div style="font-size:16px;color:#ffffff;">
-              ${booking.room ?? "-"}
-            </div>
-          </div>
-        </div>
-        <div style="margin-top:22px;padding:14px 16px;
-        border-radius:12px;
-        background-color:rgba(53,222,203,0.10);
-        border:1px solid rgba(53,222,203,0.25);">
-          <p style="margin:0;font-size:14px;
-          line-height:1.6;color:#d8fffa;">
-            Tack för din bokning. Vi ses på passet!
-          </p>
-        </div>
-      </div>
-      <div style="text-align:center;margin-top:24px;">
-        <p style="margin:0;font-size:13px;color:#7f8b96;">
-          Detta är ett automatiskt skickat mejl från ZSquad Fitness.
-        </p>
-      </div>
-    </div>
-  </div>
-`,
+        html: classEmailHtml({
+          heading: "Din bokning är bekräftad",
+          clientName,
+          intro: "Du är nu bokad på följande pass:",
+          outro: "Tack för din bokning. Vi ses på passet!",
+          classData: booking,
+        }),
       });
 
       await snapshot.ref.update({
@@ -268,9 +299,111 @@ export const sendBookingConfirmation = onDocumentCreated(
 
       await snapshot.ref.update({
         confirmationStatus: ConfirmationStatus.failed,
-        confirmatiomError: error instanceof Error ?
+        confirmationError: error instanceof Error ?
           error.message : "Unknown error",
       });
     }
+  },
+);
+
+/**
+ * When the admin deletes a class, remove every booking of it and email
+ * the booked participants if the class was still upcoming.
+ */
+export const onClassDeleted = onDocumentDeleted(
+  {
+    document: "classes/{classId}",
+    secrets: [RESEND_API_KEY],
+  },
+  async (event) => {
+    const classId = event.params.classId;
+    const classData = event.data?.data() ?? {};
+    const db = admin.firestore();
+
+    const bookingsSnap = await db.collectionGroup("bookings")
+      .where("classId", "==", classId)
+      .get();
+    if (bookingsSnap.empty) return;
+
+    await commitInBatches((batch, doc) => batch.delete(doc.ref),
+      bookingsSnap.docs);
+    logger.info("Removed bookings for deleted class", {
+      classId,
+      count: bookingsSnap.size,
+    });
+
+    const dateRaw = classData.dateRaw as admin.firestore.Timestamp | undefined;
+    if (!dateRaw || dateRaw.toMillis() < Date.now()) return;
+
+    const resend = new Resend(RESEND_API_KEY.value());
+    for (const doc of bookingsSnap.docs) {
+      const userId = doc.ref.parent.parent?.id;
+      if (!userId) continue;
+
+      const userData = (await db.collection("users").doc(userId).get())
+        .data();
+      const clientEmail = userData?.Email;
+      if (!clientEmail) continue;
+
+      try {
+        await resend.emails.send({
+          from: FROM_ADDRESS,
+          to: clientEmail,
+          subject: `Inställt pass: ${classData.title ?? "Pass"}`,
+          html: classEmailHtml({
+            heading: "Ditt pass är inställt",
+            clientName: userData?.Name ?? "Z Squader",
+            intro: "Tyvärr har följande pass ställts in:",
+            outro: "Din bokning är borttagen. " +
+              "Boka gärna ett annat pass i appen!",
+            classData,
+          }),
+        });
+      } catch (error) {
+        logger.error("Failed to send cancellation email", {
+          classId,
+          userId,
+          error,
+        });
+      }
+    }
+  },
+);
+
+/**
+ * Keeps the class details copied onto bookings up to date when the admin
+ * edits title, date, time or location of a class.
+ */
+export const onClassUpdated = onDocumentUpdated(
+  "classes/{classId}",
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after) return;
+
+    const changes: DocData = {};
+    for (const field of BOOKING_COPY_FIELDS) {
+      const oldValue = before[field];
+      const newValue = after[field];
+      const same = oldValue instanceof admin.firestore.Timestamp &&
+        newValue instanceof admin.firestore.Timestamp ?
+        oldValue.isEqual(newValue) :
+        oldValue === newValue;
+      if (!same) changes[field] = newValue ?? "";
+    }
+    if (Object.keys(changes).length === 0) return;
+
+    const classId = event.params.classId;
+    const bookingsSnap = await admin.firestore().collectionGroup("bookings")
+      .where("classId", "==", classId)
+      .get();
+
+    await commitInBatches((batch, doc) => batch.update(doc.ref, changes),
+      bookingsSnap.docs);
+    logger.info("Synced class changes to bookings", {
+      classId,
+      fields: Object.keys(changes),
+      count: bookingsSnap.size,
+    });
   },
 );

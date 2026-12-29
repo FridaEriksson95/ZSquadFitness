@@ -44,10 +44,14 @@ class _UploadClassState extends State<UploadClass> {
   late TextEditingController _descriptionController;
   late TextEditingController _roomController;
 
+  // Date from the picker (or the saved class), so it never has to be parsed back from text
+  DateTime? _pickedDate;
+
   /// Placeholders for my most common fields when creating new class
   @override
   void initState() {
     super.initState();
+    _pickedDate = (widget.initialData?['dateRaw'] as Timestamp?)?.toDate();
     _titleController = TextEditingController(
       text: widget.initialData?['title'] ?? AppStrings.zumba,
     );
@@ -95,22 +99,25 @@ class _UploadClassState extends State<UploadClass> {
     super.dispose();
   }
 
-  // Builds firestore payload from form inputs
+  // Builds firestore payload from form inputs.
+  // spotsBooked and createdAt are only set on create, so an edit never
+  // overwrites bookings made while the form was open.
   Map<String, dynamic> _buildClassData(DateTime parsedDate) {
+    final isNew = widget.classId == null;
     return {
       'title': _titleController.text.trim(),
       'dateRaw': Timestamp.fromDate(parsedDate),
       'date': _dateController.text.trim(),
       'time': _timeController.text.trim(),
       'spotsTotal': int.tryParse(_spotsTotalController.text.trim()) ?? 25,
-      'spotsBooked': widget.initialData?['spotsBooked'] ?? 0,
       'locationName': _locationNameController.text.trim(),
       'locationAddress': _locationAddressController.text.trim(),
       'priceSingle': _priceSingleController.text.trim(),
       'price10Card': _price10CardController.text.trim(),
       'description': _descriptionController.text.trim(),
       'room': _roomController.text.trim(),
-      'createdAt': FieldValue.serverTimestamp(),
+      if (isNew) 'spotsBooked': 0,
+      if (isNew) 'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -133,6 +140,7 @@ class _UploadClassState extends State<UploadClass> {
 
     if (picked != null) {
       setState(() {
+        _pickedDate = picked;
         _dateController.text = UploadClassHelper.formatSwedishDisplayDate(
           picked,
         );
@@ -162,7 +170,7 @@ class _UploadClassState extends State<UploadClass> {
 
     final TimeOfDay? to = await showTimePicker(
       context: context,
-      initialTime: from.replacing(hour: from.hour + 1, minute: from.minute),
+      initialTime: from.replacing(hour: (from.hour + 1) % 24),
       helpText: AppStrings.endTime,
       builder: (context, child) {
         return MediaQuery(
@@ -191,10 +199,16 @@ class _UploadClassState extends State<UploadClass> {
   Future<void> _saveClass() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final parsedDate = UploadClassHelper.parseClassDateTime(
-      dateTextRaw: _dateController.text,
-      timeTextRaw: _timeController.text,
-    );
+    final pickedDate = _pickedDate;
+    final parsedDate = pickedDate != null
+        ? UploadClassHelper.combineDateAndTime(
+            date: pickedDate,
+            timeTextRaw: _timeController.text,
+          )
+        : UploadClassHelper.parseClassDateTime(
+            dateTextRaw: _dateController.text,
+            timeTextRaw: _timeController.text,
+          );
 
     if (parsedDate == null) {
       showAppSnackBar(context, message: AppStrings.errorDate);

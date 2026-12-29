@@ -8,7 +8,7 @@ Future<void> openEmail(BuildContext context) async {
   final Uri emailUri = Uri(
     scheme: AppStrings.mailTo,
     path: AppStrings.zSquadMail,
-    queryParameters: {AppStrings.subject: AppStrings.zSquadApp},
+    query: '${AppStrings.subject}=${Uri.encodeComponent(AppStrings.zSquadApp)}',
   );
 
   try {
@@ -42,10 +42,13 @@ Future<void> openEmailToClients(
     }
     return;
   }
+  // queryParameters would encode spaces as '+', which mail apps show literally
   final emailUri = Uri(
     scheme: AppStrings.mailTo,
     path: validEmails.join(','),
-    queryParameters: subject != null ? {'subject': subject} : null,
+    query: subject != null
+        ? '${AppStrings.subject}=${Uri.encodeComponent(subject)}'
+        : null,
   );
   try {
     if (await canLaunchUrl(emailUri)) {

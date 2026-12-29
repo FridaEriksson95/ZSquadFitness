@@ -1,5 +1,5 @@
 name: zsquadfitness
-description: 'A new Flutter project.'
+description: 'Bokningsapp för Z Squad fitness i Västerås.'
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 version: 1.0.0+1
@@ -10,15 +10,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations: # lägg till om det saknas
+  flutter_localizations:
     sdk: flutter
 
   cupertino_icons: ^1.0.8
-  curved_navigation_bar:
+  curved_navigation_bar: ^1.0.6
   firebase_core: ^3.15.2
   firebase_auth: ^5.7.0
   cloud_firestore: ^5.6.12
-  firebase_storage: ^12.4.10
   google_sign_in: ^6.2.1
   intl: ^0.20.2
   url_launcher: ^6.3.2

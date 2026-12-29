@@ -97,7 +97,7 @@ class ClassCard extends StatelessWidget {
               : () {
                   showDialog(
                     context: context,
-                    builder: (context) => BookingDialog(
+                    builder: (dialogContext) => BookingDialog(
                       parentContext: context,
                       classId: classId,
                       classData: classData,

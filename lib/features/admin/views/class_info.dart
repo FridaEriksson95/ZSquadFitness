@@ -34,8 +34,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
 
   /// Subject used for email all and single client email actions
   String get _emailSubject =>
-      '${widget.classData['title'] ?? ''} - ${widget.classData['date'] ?? ''}'
-          .replaceAll(' ', '');
+      '${widget.classData['title'] ?? ''} - ${widget.classData['date'] ?? ''}';
 
   @override
   Widget build(BuildContext context) {
