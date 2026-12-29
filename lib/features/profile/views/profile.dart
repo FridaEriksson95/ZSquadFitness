@@ -86,7 +86,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final chartHeight = (context.screenHeight * 0.22).clamp(150.0, 210.0);
 
     return Scaffold(
-      appBar: const CustomAppbar(),
+      appBar: const CustomAppbar.compact(),
       body: SingleChildScrollView(
         child: Column(
           children: [

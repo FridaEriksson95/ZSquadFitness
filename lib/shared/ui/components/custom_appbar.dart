@@ -18,6 +18,12 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     this.logoWidth = 300,
   });
 
+  /// Smaller logo for inner pages so content starts higher up
+  const CustomAppbar.compact({super.key})
+    : toolbarHeight = 96,
+      logoHeight = 96,
+      logoWidth = 190;
+
   @override
   Widget build(BuildContext context) {
     return AppBar(
@@ -58,5 +64,5 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(153);
+  Size get preferredSize => Size.fromHeight(toolbarHeight);
 }

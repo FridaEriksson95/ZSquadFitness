@@ -133,11 +133,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppbar(
-        toolbarHeight: 150,
-        logoHeight: 250,
-        logoWidth: 220,
-      ),
+      appBar: const CustomAppbar.compact(),
       body: DefaultTabController(
         length: 3,
         child: Column(

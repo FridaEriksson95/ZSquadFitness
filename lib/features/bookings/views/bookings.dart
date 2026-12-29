@@ -49,13 +49,13 @@ class _BookingsPageState extends State<BookingsPage> {
   Widget build(BuildContext context) {
     if (user == null) {
       return Scaffold(
-        appBar: const CustomAppbar(),
+        appBar: const CustomAppbar.compact(),
         body: const Center(child: Text(AppStrings.loginRequired)),
       );
     }
 
     return Scaffold(
-      appBar: const CustomAppbar(),
+      appBar: const CustomAppbar.compact(),
       body: DefaultTabController(
         length: 2,
         child: Column(
