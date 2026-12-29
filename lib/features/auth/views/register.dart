@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:zsquadfitness/features/auth/auth_actions.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_textfield.dart';
 import 'package:zsquadfitness/shared/ui/components/primary_button.dart';
+import 'package:zsquadfitness/shared/ui/components/privacy_policy_link.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/shared/ui/components/snackbar_utils.dart';
@@ -198,6 +199,13 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                                   ),
                                 ],
                               ),
+                            ),
+                          ),
+                          gapH10,
+                          const Padding(
+                            padding: marginOnlyRL,
+                            child: PrivacyPolicyLink(
+                              prefix: AppStrings.privacyPolicyPrefix,
                             ),
                           ),
                           gapH15,

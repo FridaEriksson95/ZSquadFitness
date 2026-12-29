@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/components/privacy_policy_link.dart';
 import 'package:zsquadfitness/core/services/auth.dart';
 import 'package:zsquadfitness/core/services/database.dart';
 import 'package:zsquadfitness/features/profile/helpers/edit_dialog.dart';
@@ -101,6 +102,8 @@ class _ProfilePageState extends State<ProfilePage> {
               statsDropdownWidth: statDropDownWidth,
               chartHeight: chartHeight,
             ),
+            gapH15,
+            const PrivacyPolicyLink(prefix: AppStrings.privacyPolicyRead),
             gapBottom,
           ],
         ),

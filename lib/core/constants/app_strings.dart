@@ -198,6 +198,14 @@ class AppStrings {
   static const String errorOpeningEmail = 'Fel vid öppning av epost:';
   static const String errorOpeningEmailMessage =
       'Kunde inte öppna epost. Kontrollera din mejlapp';
+  //Privacy policy
+  static const String privacyPolicy = 'integritetspolicy';
+  static const String privacyPolicyPrefix =
+      'Genom att skapa ett konto godkänner du vår';
+  static const String privacyPolicyRead = 'Läs vår';
+  static const String privacyPolicyUrl =
+      'https://zsquadfitness.web.app/integritetspolicy.html';
+  static const String cantOpenLink = 'Kunde inte öppna länken';
   static const String noEmailsToSendTo = 'Inga giltiga eposter att mejla till';
 
   //ClassInfoPage
