@@ -76,5 +76,43 @@ void main() {
       expect(ProfileStatsHelper.monthLabelSv(DateTime(2027, 5, 1)), 'maj');
       expect(ProfileStatsHelper.monthLabelSv(DateTime(2027, 10, 1)), 'okt');
     });
+
+    test('ISO week numbers match the Swedish calendar', () {
+      expect(ProfileStatsHelper.isoWeekNumber(DateTime(2026, 12, 29)), 53);
+      expect(ProfileStatsHelper.isoWeekNumber(DateTime(2027, 1, 4)), 1);
+      expect(ProfileStatsHelper.isoWeekNumber(DateTime(2027, 1, 3)), 53);
+      expect(ProfileStatsHelper.isoWeekNumber(DateTime(2027, 6, 16)), 24);
+    });
+
+    test('week buckets start on Mondays and end with the current week', () {
+      final buckets = ProfileStatsHelper.weekBuckets(
+        4,
+        now: DateTime(2027, 1, 13, 20),
+      );
+      expect(buckets, [
+        DateTime(2026, 12, 21),
+        DateTime(2026, 12, 28),
+        DateTime(2027, 1, 4),
+        DateTime(2027, 1, 11),
+      ]);
+    });
+
+    test('weekly counts use calendar weeks and skip future classes', () {
+      final now = DateTime(2027, 1, 13, 20);
+      final buckets = ProfileStatsHelper.weekBuckets(2, now: now);
+      final counts = ProfileStatsHelper.weeklyCountsForDates(
+        [
+          DateTime(2027, 1, 3, 10),
+          DateTime(2027, 1, 4, 18),
+          DateTime(2027, 1, 10, 10),
+          DateTime(2027, 1, 11, 18),
+          DateTime(2027, 1, 13, 21),
+          null,
+        ],
+        buckets,
+        now: now,
+      );
+      expect(counts, [2, 1]);
+    });
   });
 }

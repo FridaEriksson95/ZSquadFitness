@@ -4,7 +4,8 @@ class AppStrings {
   //AdminDashboard
   static const String adminTitle = 'ADMIN - Hantera pass';
   static const String createNewClass = 'Ladda upp nytt pass';
-  static const String spots = 'platser';
+  static const String bookedSpots = 'bokade';
+  static const String showMoreClasses = 'Visa fler pass';
   static const String deleteClass = 'Ta bort pass';
   static const String confirmDelete =
       'Är du säker på att du vill ta bort detta pass? Bokade deltagare får ett mejl om att passet är inställt.';
@@ -77,9 +78,8 @@ class AppStrings {
   static const String profileTitle = 'PROFIL';
   static const String logoutBtn = 'Logga ut';
   static const String statistics = 'STATISTIK';
-  static const String latest = 'Senaste';
-  static const String weeksUnit = 'veckorna';
-  static const String monthsUnit = 'månaderna';
+  static const String weeksUnit = 'veckor';
+  static const String monthsUnit = 'månader';
   static const String completedClasses = 'Utförda pass';
   static const String noProfileData = 'Kunde inte hämta profilinformation ';
   static const String pwReq = 'Lösenord krävs';
@@ -199,6 +199,14 @@ class AppStrings {
   static const String errorOpeningEmail = 'Fel vid öppning av epost:';
   static const String errorOpeningEmailMessage =
       'Kunde inte öppna epost. Kontrollera din mejlapp';
+  //Privacy policy
+  static const String privacyPolicy = 'integritetspolicy';
+  static const String privacyPolicyPrefix =
+      'Genom att skapa ett konto godkänner du vår';
+  static const String privacyPolicyRead = 'Läs vår';
+  static const String privacyPolicyUrl =
+      'https://zsquadfitness.web.app/integritetspolicy.html';
+  static const String cantOpenLink = 'Kunde inte öppna länken';
   static const String noEmailsToSendTo = 'Inga giltiga eposter att mejla till';
 
   //ClassInfoPage

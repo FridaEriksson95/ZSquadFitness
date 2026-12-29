@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/components/privacy_policy_link.dart';
 import 'package:zsquadfitness/core/services/auth.dart';
 import 'package:zsquadfitness/core/services/database.dart';
 import 'package:zsquadfitness/features/profile/helpers/edit_dialog.dart';
@@ -85,7 +86,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final chartHeight = (context.screenHeight * 0.22).clamp(150.0, 210.0);
 
     return Scaffold(
-      appBar: const CustomAppbar(),
+      appBar: const CustomAppbar.compact(),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -101,6 +102,8 @@ class _ProfilePageState extends State<ProfilePage> {
               statsDropdownWidth: statDropDownWidth,
               chartHeight: chartHeight,
             ),
+            gapH15,
+            const PrivacyPolicyLink(prefix: AppStrings.privacyPolicyRead),
             gapBottom,
           ],
         ),
@@ -269,7 +272,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 .map(
                   (choice) => DropdownMenuItem(
                     value: choice,
-                    child: Text('${AppStrings.latest} $choice $unit'),
+                    child: Text('$choice $unit'),
                   ),
                 )
                 .toList(),
@@ -352,10 +355,8 @@ class _ProfilePageState extends State<ProfilePage> {
       isEmpty: (_) => false,
       builder: (snapshot) {
         final docs = snapshot.docs;
-        final counts = ProfileStatsHelper.weeklyCompletedCounts(
-          docs,
-          _userWeeks,
-        );
+        final buckets = ProfileStatsHelper.weekBuckets(_userWeeks);
+        final counts = ProfileStatsHelper.weeklyCompletedCounts(docs, buckets);
         final totalCompleted = counts.fold<int>(0, (sums, v) => sums + v);
 
         return Container(
@@ -372,7 +373,7 @@ class _ProfilePageState extends State<ProfilePage> {
               gapH10,
               SizedBox(
                 height: chartHeight,
-                child: ProfileWeeklyCharts(counts: counts),
+                child: ProfileWeeklyCharts(counts: counts, weeks: buckets),
               ),
             ],
           ),

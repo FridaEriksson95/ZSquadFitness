@@ -49,13 +49,13 @@ class _BookingsPageState extends State<BookingsPage> {
   Widget build(BuildContext context) {
     if (user == null) {
       return Scaffold(
-        appBar: const CustomAppbar(),
+        appBar: const CustomAppbar.compact(),
         body: const Center(child: Text(AppStrings.loginRequired)),
       );
     }
 
     return Scaffold(
-      appBar: const CustomAppbar(),
+      appBar: const CustomAppbar.compact(),
       body: DefaultTabController(
         length: 2,
         child: Column(
@@ -65,7 +65,7 @@ class _BookingsPageState extends State<BookingsPage> {
             divider300,
             gapH15,
             TabBar(
-              labelColor: AppColors.gold.withValues(alpha: 0.75),
+              labelColor: AppColors.gold,
               unselectedLabelColor: AppColors.lightGrey,
               labelStyle: AppTextStyles.vidaLoka16LG,
               indicatorColor: AppColors.neonGreen,

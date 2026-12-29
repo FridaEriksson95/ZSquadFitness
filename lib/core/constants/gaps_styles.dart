@@ -4,6 +4,8 @@ import 'package:zsquadfitness/shared/ui/theme/app_colors.dart';
 
 //Gaps and styles for borders, dividers, boxdecorations etc.
 
+const double maxAppWidth = 480;
+
 //------------Gap Heights-------------//
 
 const gapH5 = SizedBox(height: 5.0);

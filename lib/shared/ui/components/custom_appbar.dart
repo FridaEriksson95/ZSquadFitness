@@ -10,13 +10,21 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   final double toolbarHeight;
   final double logoHeight;
   final double logoWidth;
+  final bool compact;
 
   const CustomAppbar({
     super.key,
     this.toolbarHeight = 153,
     this.logoHeight = 350,
     this.logoWidth = 300,
-  });
+  }) : compact = false;
+
+  /// Smaller logo for inner pages so content starts higher up
+  const CustomAppbar.compact({super.key})
+    : toolbarHeight = 100,
+      logoHeight = 92,
+      logoWidth = 200,
+      compact = true;
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +36,14 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: toolbarHeight,
       titleSpacing: 0,
       centerTitle: true,
+      // LogoText.png is square with empty space above and below the text,
+      // so the compact variant crops to the text instead of shrinking it
       title: Image.asset(
         AppAssets.logoText,
         height: logoHeight,
         width: logoWidth,
-        fit: BoxFit.contain,
+        fit: compact ? BoxFit.cover : BoxFit.contain,
+        alignment: compact ? const Alignment(0, 0.1) : Alignment.center,
       ),
 
       actions: [
@@ -58,5 +69,5 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(153);
+  Size get preferredSize => Size.fromHeight(toolbarHeight);
 }

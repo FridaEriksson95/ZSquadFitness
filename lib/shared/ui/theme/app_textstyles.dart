@@ -169,28 +169,28 @@ class AppTextStyles {
     fontFamily: 'VidaLoka',
     fontSize: 18,
     fontWeight: FontWeight.bold,
-    color: AppColors.gold.withValues(alpha: 0.58),
+    color: AppColors.gold,
   );
 
   static TextStyle vidaLoka20G = TextStyle(
     fontFamily: 'VidaLoka',
     fontSize: 20,
     fontWeight: FontWeight.bold,
-    color: AppColors.gold.withValues(alpha: 0.58),
+    color: AppColors.gold,
   );
 
   static TextStyle vidaLoka24G = TextStyle(
     fontFamily: 'VidaLoka',
     fontSize: 24,
     fontWeight: FontWeight.bold,
-    color: AppColors.gold.withValues(alpha: 0.58),
+    color: AppColors.gold,
   );
 
   static TextStyle vidaLoka32G = TextStyle(
     fontFamily: 'VidaLoka',
     fontSize: 32,
     fontWeight: FontWeight.bold,
-    color: AppColors.gold.withValues(alpha: 0.4),
+    color: AppColors.gold.withValues(alpha: 0.9),
     shadows: [
       Shadow(
         color: AppColors.gold.withValues(alpha: 0.4),

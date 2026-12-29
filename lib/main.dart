@@ -1,3 +1,8 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -21,6 +26,16 @@ Future<void> main() async {
   );
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Local testing against the Firebase emulators:
+  // flutter run --dart-define=USE_EMULATORS=true
+  if (const bool.fromEnvironment('USE_EMULATORS')) {
+    FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080);
+    await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
+    FirebaseFunctions.instanceFor(
+      region: 'europe-west1',
+    ).useFunctionsEmulator('127.0.0.1', 5001);
+  }
 
   await initializeDateFormatting('sv_SE', null);
 
@@ -50,7 +65,22 @@ class MyApp extends StatelessWidget {
             const Positioned.fill(child: backgroundGradient1),
 
             Positioned.fill(child: backgroundGradient2),
-            child ?? const SizedBox.shrink(),
+            // Keeps the phone layout on wide web/tablet screens. MediaQuery is
+            // narrowed too, since several widgets size themselves from screenWidth.
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: maxAppWidth),
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: Size(
+                      min(MediaQuery.sizeOf(context).width, maxAppWidth),
+                      MediaQuery.sizeOf(context).height,
+                    ),
+                  ),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            ),
             Positioned.fill(
               child: NoiseOverlay(opacity: 0.5, density: 6500, seed: 42),
             ),

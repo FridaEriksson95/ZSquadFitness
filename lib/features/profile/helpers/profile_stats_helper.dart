@@ -61,31 +61,62 @@ class ProfileStatsHelper {
     return counts;
   }
 
-  /// Counts completed bookings per week within selected range
+  /// Mondays of the last [weeks] calendar weeks, ending with the current week
+  static List<DateTime> weekBuckets(int weeks, {DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final monday = DateTime(
+      today.year,
+      today.month,
+      today.day - (today.weekday - 1),
+    );
+    return [
+      for (int i = weeks - 1; i >= 0; i--)
+        DateTime(monday.year, monday.month, monday.day - 7 * i),
+    ];
+  }
+
+  /// ISO 8601 week number, as used in Swedish calendars
+  static int isoWeekNumber(DateTime date) {
+    final d = DateTime.utc(date.year, date.month, date.day);
+    final thursday = d.add(Duration(days: 4 - d.weekday));
+    final firstDayOfYear = DateTime.utc(thursday.year, 1, 1);
+    return thursday.difference(firstDayOfYear).inDays ~/ 7 + 1;
+  }
+
+  /// Counts completed bookings per calendar week in [buckets]
   static List<int> weeklyCompletedCounts(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-    int weeks,
-  ) {
-    final now = DateTime.now();
-    final start = now.subtract(Duration(days: 7 * weeks));
-    final counts = List<int>.filled(weeks, 0);
+    List<DateTime> buckets, {
+    DateTime? now,
+  }) {
+    return weeklyCountsForDates(
+      docs.map((d) => (d.data()['dateRaw'] as Timestamp?)?.toDate()),
+      buckets,
+      now: now,
+    );
+  }
 
-    for (final doc in docs) {
-      final data = doc.data();
-      final ts = data['dateRaw'] as Timestamp?;
-      if (ts == null) continue;
-
-      final date = ts.toDate();
-      if (date.isAfter(now) || date.isBefore(start)) continue;
-
-      final diffDays = now.difference(date).inDays;
-      final weekFromNow = (diffDays / 7).floor();
-      if (weekFromNow < 0 || weekFromNow >= weeks) continue;
-
-      final chartIndex = weeks - 1 - weekFromNow;
-      counts[chartIndex] += 1;
+  static List<int> weeklyCountsForDates(
+    Iterable<DateTime?> dates,
+    List<DateTime> buckets, {
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final counts = List<int>.filled(buckets.length, 0);
+    for (final date in dates) {
+      if (date == null || date.isAfter(current)) continue;
+      for (int i = buckets.length - 1; i >= 0; i--) {
+        if (!date.isBefore(buckets[i])) {
+          final end = DateTime(
+            buckets[i].year,
+            buckets[i].month,
+            buckets[i].day + 7,
+          );
+          if (date.isBefore(end)) counts[i]++;
+          break;
+        }
+      }
     }
-
     return counts;
   }
 }

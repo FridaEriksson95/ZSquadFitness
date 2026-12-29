@@ -96,6 +96,16 @@ npm test
 flutter test
 ```
 
+### Testa appen lokalt med påhittad data
+Kör appen mot emulatorerna i stället för de riktiga Firebase-tjänsterna:
+```bash
+firebase emulators:start --only auth,firestore,hosting --project zsquadfitness
+cd test/emulator && npm install && npm run seed   # i ett annat fönster
+flutter run -d chrome --dart-define=USE_EMULATORS=true
+```
+Seed-skriptet skapar `admin@test.se` (admin) och tre deltagare, alla med lösenordet `test1234`, plus pass och bokningar.
+Bygg aldrig den publicerade webbversionen med `USE_EMULATORS`.
+
 ## ☁️ Cloud Functions
 ```bash
 firebase functions:secrets:set RESEND_API_KEY
@@ -122,7 +132,8 @@ Koppla domänen:
   innan första uppladdningen, registrera de nya apparna i Firebase och kör `flutterfire configure` igen.
 - Android: skapa en release-nyckel och lägg till dess SHA-1 i Firebase (krävs för Google-inloggning).
 - iOS: lägg till *Sign in with Apple* (krävs av Apple när Google-inloggning erbjuds).
-- Integritetspolicy på zsquadfitness.se (krävs av båda butikerna och GDPR).
+- Integritetspolicy: `web/integritetspolicy.html` publiceras med webbversionen. Fyll i de gulmarkerade fälten först
+  och ange länken i App Store Connect och Google Play Console.
 
 ## 📌 Status
 Detta är ett aktivt examensarbete/projekt under vidareutveckling.

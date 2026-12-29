@@ -59,7 +59,7 @@ class _PhoneRequiredPageState extends State<PhoneRequiredPage> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        appBar: CustomAppbar(),
+        appBar: CustomAppbar.compact(),
         body: Center(
           child: Padding(
             padding: paddingOnlyLRT.copyWith(bottom: 130),

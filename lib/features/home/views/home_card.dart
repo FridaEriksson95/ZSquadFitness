@@ -22,25 +22,8 @@ class HomeCard extends StatefulWidget {
 }
 
 class _HomeCardState extends State<HomeCard> {
-  late PageController _pageController;
-  int _currentPage = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _pageController = PageController(initialPage: 0);
-    _pageController.addListener(() {
-      setState(() {
-        _currentPage = _pageController.page?.round() ?? 0;
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
+  static const int _pageSize = 4;
+  int _visibleCount = _pageSize;
 
   @override
   Widget build(BuildContext context) {
@@ -48,20 +31,8 @@ class _HomeCardState extends State<HomeCard> {
       return const SizedBox.shrink();
     }
 
-    // Group classes to a maximum of 2 cards per page
-    final groupedClasses =
-        <List<QueryDocumentSnapshot<Map<String, dynamic>>>>[];
-    for (int i = 0; i < widget.classes.length; i += 2) {
-      groupedClasses.add(
-        widget.classes.sublist(
-          i,
-          i + 2 > widget.classes.length ? widget.classes.length : i + 2,
-        ),
-      );
-    }
-
-    final pageCount = groupedClasses.length;
-    final pageHeight = groupedClasses.any((p) => p.length > 1) ? 330.0 : 190.0;
+    final visible = widget.classes.take(_visibleCount).toList();
+    final remaining = widget.classes.length - visible.length;
 
     return BorderCard(
       margin: marginAll8,
@@ -81,61 +52,28 @@ class _HomeCardState extends State<HomeCard> {
               goldLineRight,
             ],
           ),
-          gapH5,
-
-          // Dot indicator and swipe to jump between pages
-          if (pageCount > 1)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(pageCount, (index) {
-                return GestureDetector(
-                  onTap: () => _pageController.animateToPage(
-                    index,
-                    duration: duration300,
-                    curve: Curves.easeInOut,
-                  ),
-                  child: Container(
-                    margin: marginAll5,
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _currentPage == index
-                          ? AppColors.neonGreen
-                          : AppColors.lightGrey,
-                    ),
-                  ),
-                );
-              }),
-            ),
-
           gapH10,
-
-          SizedBox(
-            height: pageHeight,
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: pageCount,
-              itemBuilder: (context, index) {
-                final pageUploads = groupedClasses[index];
-
-                return Column(
-                  children: pageUploads.map((doc) {
-                    final data = doc.data();
-
-                    return Padding(
-                      padding: paddingOnlyB5,
-                      child: ClassCard(
-                        classData: data,
-                        classId: doc.id,
-                        isBooked: widget.bookedClassIds.contains(doc.id),
-                      ),
-                    );
-                  }).toList(),
-                );
-              },
+          for (final doc in visible)
+            Padding(
+              padding: paddingOnlyB5,
+              child: ClassCard(
+                classData: doc.data(),
+                classId: doc.id,
+                isBooked: widget.bookedClassIds.contains(doc.id),
+              ),
             ),
-          ),
+          if (remaining > 0)
+            TextButton(
+              onPressed: () => setState(() => _visibleCount += _pageSize),
+              child: Text(
+                '${AppStrings.showMoreClasses} ($remaining)',
+                style: AppTextStyles.geist16LG.copyWith(
+                  color: AppColors.neonGreen,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppColors.neonGreen,
+                ),
+              ),
+            ),
           gapH5,
         ],
       ),
