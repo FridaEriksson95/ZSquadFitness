@@ -5,6 +5,7 @@ class AppStrings {
   static const String adminTitle = 'ADMIN - Hantera pass';
   static const String createNewClass = 'Ladda upp nytt pass';
   static const String bookedSpots = 'bokade';
+  static const String showMoreClasses = 'Visa fler pass';
   static const String deleteClass = 'Ta bort pass';
   static const String confirmDelete =
       'Är du säker på att du vill ta bort detta pass? Bokade deltagare får ett mejl om att passet är inställt.';

@@ -11,8 +11,13 @@ import 'package:zsquadfitness/shared/ui/theme/app_textstyles.dart';
 /// Weekly calendar strip for quick day-based class booking
 class WeekCalendar extends StatefulWidget {
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> classes;
+  final Set<String> bookedClassIds;
 
-  const WeekCalendar({super.key, required this.classes});
+  const WeekCalendar({
+    super.key,
+    required this.classes,
+    this.bookedClassIds = const {},
+  });
 
   @override
   State<WeekCalendar> createState() => _WeekCalendarState();
@@ -103,6 +108,11 @@ class _WeekCalendarState extends State<WeekCalendar> {
   @override
   Widget build(BuildContext context) {
     final daysWithClasses = WeekCalendarHelper.daysWithClasses(widget.classes);
+    final bookedDays = WeekCalendarHelper.daysWithClasses(
+      widget.classes
+          .where((doc) => widget.bookedClassIds.contains(doc.id))
+          .toList(),
+    );
     final today = DateTime.now();
     final todayMonday = WeekCalendarHelper.mondayOf(today);
 
@@ -154,6 +164,9 @@ class _WeekCalendarState extends State<WeekCalendar> {
                             day,
                           );
                           final hasClass = daysWithClasses.contains(
+                            normalizedDay,
+                          );
+                          final isBookedDay = bookedDays.contains(
                             normalizedDay,
                           );
                           final isToday = WeekCalendarHelper.isSameDay(
@@ -251,6 +264,16 @@ class _WeekCalendarState extends State<WeekCalendar> {
                                       fontSize: 8,
                                     ),
                                   ),
+                                  if (isBookedDay)
+                                    Container(
+                                      margin: paddingOnlyT4,
+                                      width: 6,
+                                      height: 6,
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.neonGreen,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),

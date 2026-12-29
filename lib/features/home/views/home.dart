@@ -154,6 +154,7 @@ class _HomePageState extends State<HomePage> {
                         WeekCalendar(
                           key: const PageStorageKey('week_calendar'),
                           classes: upcoming,
+                          bookedClassIds: bookedClassIds,
                         ),
                         gapH10,
                         HomeCard(
