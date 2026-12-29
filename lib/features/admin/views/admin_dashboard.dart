@@ -159,7 +159,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
             gapH10,
             TabBar(
-              labelColor: AppColors.gold.withValues(alpha: 0.6),
+              labelColor: AppColors.gold,
               unselectedLabelColor: AppColors.lightGrey,
               labelStyle: AppTextStyles.vidaLoka16LG,
               indicatorColor: AppColors.neonGreen,

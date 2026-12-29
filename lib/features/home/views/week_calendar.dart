@@ -220,9 +220,7 @@ class _WeekCalendarState extends State<WeekCalendar> {
                                     _dayShort.format(day).toUpperCase(),
                                     style: AppTextStyles.vidaLoka14LG.copyWith(
                                       color: hasClass
-                                          ? AppColors.gold.withValues(
-                                              alpha: 0.65,
-                                            )
+                                          ? AppColors.gold
                                           : AppColors.turquise,
                                       fontWeight: fontWeight,
                                       shadows: isToday
@@ -239,9 +237,7 @@ class _WeekCalendarState extends State<WeekCalendar> {
                                     _dayNum.format(day).toUpperCase(),
                                     style: AppTextStyles.vidaLoka14LG.copyWith(
                                       color: hasClass
-                                          ? AppColors.gold.withValues(
-                                              alpha: 0.65,
-                                            )
+                                          ? AppColors.gold
                                           : AppColors.white,
                                       fontWeight: fontWeight,
                                     ),
@@ -250,9 +246,7 @@ class _WeekCalendarState extends State<WeekCalendar> {
                                     _monthShort.format(day).toUpperCase(),
                                     style: AppTextStyles.vidaLoka14LG.copyWith(
                                       color: hasClass
-                                          ? AppColors.gold.withValues(
-                                              alpha: 0.65,
-                                            )
+                                          ? AppColors.gold
                                           : AppColors.white,
                                       fontSize: 8,
                                     ),

@@ -65,7 +65,7 @@ class _BookingsPageState extends State<BookingsPage> {
             divider300,
             gapH15,
             TabBar(
-              labelColor: AppColors.gold.withValues(alpha: 0.75),
+              labelColor: AppColors.gold,
               unselectedLabelColor: AppColors.lightGrey,
               labelStyle: AppTextStyles.vidaLoka16LG,
               indicatorColor: AppColors.neonGreen,
