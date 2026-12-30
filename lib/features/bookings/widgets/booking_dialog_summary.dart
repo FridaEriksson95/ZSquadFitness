@@ -129,12 +129,18 @@ class BookingDialogSummary extends StatelessWidget {
                     ),
                     gapW5,
                     Text(
-                      '${classData['priceSingle'] ?? AppStrings.priceSingle} ${AppStrings.perClass}  |  ${classData['price10Card'] ?? AppStrings.tenCard} ${AppStrings.perTenCard} ',
+                      '${AppStrings.priceSingle} ${AppStrings.perClass}  |  ${AppStrings.tenCard} ${AppStrings.perTenCard} ',
                       style: AppTextStyles.geist18T.copyWith(
                         color: Colors.white,
                       ),
                     ),
                   ],
+                ),
+                gapH5,
+                Text(
+                  AppStrings.membership,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.geist14LG,
                 ),
                 gapH10,
 
