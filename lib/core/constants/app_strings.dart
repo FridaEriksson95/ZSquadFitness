@@ -206,7 +206,6 @@ class AppStrings {
   static const String privacyPolicyRead = 'Läs vår';
   static const String privacyPolicyUrl =
       'https://zsquadfitness.se/integritetspolicy.html';
-  static const String privacyPolicyPath = '/integritetspolicy.html';
   static const String cantOpenLink = 'Kunde inte öppna länken';
   static const String noEmailsToSendTo = 'Inga giltiga eposter att mejla till';
 

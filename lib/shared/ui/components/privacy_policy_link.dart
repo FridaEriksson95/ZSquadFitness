@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
@@ -13,10 +12,7 @@ class PrivacyPolicyLink extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     final opened = await launchUrl(
-      // On web the policy is served next to the app, whichever domain it runs on
-      kIsWeb
-          ? Uri.base.resolve(AppStrings.privacyPolicyPath)
-          : Uri.parse(AppStrings.privacyPolicyUrl),
+      Uri.parse(AppStrings.privacyPolicyUrl),
       mode: LaunchMode.externalApplication,
     );
     if (!opened && context.mounted) {
