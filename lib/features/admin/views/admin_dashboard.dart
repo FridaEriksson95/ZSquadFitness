@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
+import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/core/utils/query_docs_helper.dart';
 import 'package:zsquadfitness/features/admin/views/class_info.dart';
 import 'package:zsquadfitness/features/admin/views/upload_class.dart';
@@ -54,6 +56,28 @@ class __PagedClassListState extends State<_PagedClassList> {
 
   @override
   Widget build(BuildContext context) {
+    if (context.isWide) {
+      return SingleChildScrollView(
+        padding: paddingOnlyLRT.copyWith(bottom: 40),
+        child: Column(
+          children: [
+            Text(
+              '${AppStrings.total}: ${widget.docs.length}',
+              style: AppTextStyles.vidaLoka14LG,
+            ),
+            gapH10,
+            ResponsiveGrid(
+              minItemWidth: 360,
+              spacing: 12,
+              children: [
+                for (final doc in widget.docs) _buildClassCard(context, doc),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     // Group class documents into pages with 3 items per page
     final grouped = <List<QueryDocumentSnapshot<Map<String, dynamic>>>>[];
     for (int i = 0; i < widget.docs.length; i += _itemsPerPage) {
@@ -133,7 +157,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const CustomAppbar.compact(),
+      appBar: context.isWide ? null : const CustomAppbar.compact(),
       body: DefaultTabController(
         length: 3,
         child: Column(
@@ -148,7 +172,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const UploadClass()),
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const NarrowContent(child: UploadClass()),
+                  ),
                 );
               },
             ),
@@ -278,8 +305,12 @@ Widget _buildClassCard(
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            UploadClass(classId: doc.id, initialData: data),
+                        builder: (context) => NarrowContent(
+                          child: UploadClass(
+                            classId: doc.id,
+                            initialData: data,
+                          ),
+                        ),
                       ),
                     );
                   },
@@ -338,8 +369,9 @@ Widget _buildClassCard(
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      ClassInfoPage(classId: doc.id, classData: data),
+                  builder: (context) => NarrowContent(
+                    child: ClassInfoPage(classId: doc.id, classData: data),
+                  ),
                 ),
               );
             },

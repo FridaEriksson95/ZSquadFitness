@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/core/services/booking_service.dart';
 import 'package:zsquadfitness/features/bookings/helpers/user_bookings_helper.dart';
 import 'package:zsquadfitness/features/bookings/widgets/paged_booking_list.dart';
@@ -49,13 +50,13 @@ class _BookingsPageState extends State<BookingsPage> {
   Widget build(BuildContext context) {
     if (user == null) {
       return Scaffold(
-        appBar: const CustomAppbar.compact(),
+        appBar: context.isWide ? null : const CustomAppbar.compact(),
         body: const Center(child: Text(AppStrings.loginRequired)),
       );
     }
 
     return Scaffold(
-      appBar: const CustomAppbar.compact(),
+      appBar: context.isWide ? null : const CustomAppbar.compact(),
       body: DefaultTabController(
         length: 2,
         child: Column(

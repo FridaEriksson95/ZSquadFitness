@@ -9,6 +9,7 @@ import 'package:zsquadfitness/features/home/views/week_calendar.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/shared/ui/components/stream_builder_view.dart';
+import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_textstyles.dart';
 
 class HomePage extends StatefulWidget {
@@ -30,7 +31,7 @@ class _HomePageState extends State<HomePage> {
     final uid = user?.uid;
 
     return Scaffold(
-      appBar: const CustomAppbar(),
+      appBar: context.isWide ? null : const CustomAppbar(),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,

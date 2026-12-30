@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
@@ -75,7 +76,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
-                  width: MediaQuery.of(context).size.width * 0.9,
+                  width: min(MediaQuery.of(context).size.width * 0.9, 420),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,

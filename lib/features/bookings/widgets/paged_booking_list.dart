@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
+import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
@@ -62,6 +64,24 @@ class __PagedBookingListState extends State<PagedBookingList> {
           AppStrings.noBookings,
           style: AppTextStyles.geist16LG,
           textAlign: TextAlign.center,
+        ),
+      );
+    }
+
+    if (context.isWide) {
+      return SingleChildScrollView(
+        padding: paddingOnlyLRT.copyWith(bottom: 40),
+        child: ResponsiveGrid(
+          minItemWidth: 360,
+          children: [
+            for (final bookingDoc in widget.docs)
+              _buildBookingCard(
+                context,
+                bookingDoc: bookingDoc,
+                onCancel: widget.onCancel,
+                now: now,
+              ),
+          ],
         ),
       );
     }

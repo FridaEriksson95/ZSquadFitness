@@ -238,6 +238,10 @@ class AppStrings {
   static const String noClasses = 'Inga pass upplagda ännu';
   static const String spotsLeft = ' platser kvar';
   static const String contactUs = 'Kontakta oss';
+  static const String navHome = 'Hem';
+  static const String navBookings = 'Mina bokningar';
+  static const String navAdmin = 'Admin';
+  static const String navProfile = 'Profil';
   static const String upcomingClasses = 'KOMMANDE PASS';
   static const String unknown = 'Okänd';
 }

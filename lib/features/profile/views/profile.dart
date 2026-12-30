@@ -85,8 +85,18 @@ class _ProfilePageState extends State<ProfilePage> {
     final headerHeight = (context.screenHeight * 0.23).clamp(175.0, 230.0);
     final chartHeight = (context.screenHeight * 0.22).clamp(150.0, 210.0);
 
+    final headerCard = _buildProfileHeaderCard(
+      currentUser,
+      headerHeight: headerHeight,
+    );
+    final statsCard = _buildStatsCard(
+      currentUser,
+      statsDropdownWidth: statDropDownWidth,
+      chartHeight: chartHeight,
+    );
+
     return Scaffold(
-      appBar: const CustomAppbar.compact(),
+      appBar: context.isWide ? null : const CustomAppbar.compact(),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -94,14 +104,23 @@ class _ProfilePageState extends State<ProfilePage> {
             Text(AppStrings.profileTitle, style: AppTextStyles.cinzel24LG),
             divider300,
             gapH15,
-            _buildProfileHeaderCard(currentUser, headerHeight: headerHeight),
-
-            gapH15,
-            _buildStatsCard(
-              currentUser,
-              statsDropdownWidth: statDropDownWidth,
-              chartHeight: chartHeight,
-            ),
+            if (context.isWide)
+              Padding(
+                padding: paddingH16,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: headerCard),
+                    gapW12,
+                    Expanded(child: statsCard),
+                  ],
+                ),
+              )
+            else ...[
+              headerCard,
+              gapH15,
+              statsCard,
+            ],
             gapH15,
             const PrivacyPolicyLink(prefix: AppStrings.privacyPolicyRead),
             gapBottom,
