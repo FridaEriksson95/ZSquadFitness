@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
 import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
@@ -173,7 +174,9 @@ Widget _buildBookingCard(
   final isPast = ts != null && ts.toDate().isBefore(now);
 
   final title = bookingData['title'] as String? ?? AppStrings.zumba;
-  final date = bookingData['date'] as String? ?? AppStrings.noDate;
+  final date = ts != null
+      ? _shortDate(ts.toDate())
+      : bookingData['date'] as String? ?? AppStrings.noDate;
   final time = bookingData['time'] as String? ?? AppStrings.noTime;
   final locationName =
       bookingData['locationName'] as String? ?? AppStrings.noPlace;
@@ -244,4 +247,11 @@ Widget _buildBookingCard(
       ),
     ),
   );
+}
+
+/// "Onsdag 30 dec" – short month keeps the date on one line in the card
+String _shortDate(DateTime date) {
+  final weekday = DateFormat('EEEE', 'sv_SE').format(date);
+  final month = DateFormat('MMM', 'sv_SE').format(date).replaceAll('.', '');
+  return '${weekday[0].toUpperCase()}${weekday.substring(1)} ${date.day} $month';
 }
