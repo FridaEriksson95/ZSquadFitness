@@ -39,7 +39,6 @@ class _SignInPageState extends State<SignInPage> {
       body: Container(
         width: context.screenWidth,
         height: context.screenHeight,
-        decoration: bgLoginRegister,
         child: Column(
           children: [
             Expanded(

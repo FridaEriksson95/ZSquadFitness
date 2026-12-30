@@ -65,6 +65,41 @@ class MyApp extends StatelessWidget {
             const Positioned.fill(child: backgroundGradient1),
 
             Positioned.fill(child: backgroundGradient2),
+            // Behind the whole window rather than inside the app column, so the
+            // waves span the full width on desktop
+            Positioned.fill(
+              child: StreamBuilder<User?>(
+                stream: FirebaseAuth.instance.authStateChanges(),
+                builder: (context, snapshot) {
+                  final signedOut =
+                      snapshot.connectionState != ConnectionState.waiting &&
+                      snapshot.data == null;
+                  if (!signedOut) return const SizedBox.shrink();
+                  if (MediaQuery.sizeOf(context).width <= maxAppWidth) {
+                    return DecoratedBox(decoration: bgLoginRegister);
+                  }
+                  // Full-width waves would sit behind the form, so keep them
+                  // in the lower half and fade them out upwards
+                  return Align(
+                    alignment: Alignment.bottomCenter,
+                    child: FractionallySizedBox(
+                      heightFactor: 0.55,
+                      widthFactor: 1,
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (rect) => const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Colors.transparent, Colors.white],
+                          stops: [0, 0.45],
+                        ).createShader(rect),
+                        child: DecoratedBox(decoration: bgLoginRegister),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
             // Keeps the phone layout on wide web/tablet screens. MediaQuery is
             // narrowed too, since several widgets size themselves from screenWidth.
             Center(
