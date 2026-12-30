@@ -39,8 +39,6 @@ class _UploadClassState extends State<UploadClass> {
   late TextEditingController _spotsTotalController;
   late TextEditingController _locationNameController;
   late TextEditingController _locationAddressController;
-  late TextEditingController _priceSingleController;
-  late TextEditingController _price10CardController;
   late TextEditingController _descriptionController;
   late TextEditingController _roomController;
 
@@ -70,12 +68,6 @@ class _UploadClassState extends State<UploadClass> {
     _locationAddressController = TextEditingController(
       text: widget.initialData?['locationAddress'] ?? AppStrings.stenbyAddress,
     );
-    _priceSingleController = TextEditingController(
-      text: widget.initialData?['priceSingle'] ?? AppStrings.priceSingle,
-    );
-    _price10CardController = TextEditingController(
-      text: widget.initialData?['price10Card'] ?? AppStrings.tenCard,
-    );
     _descriptionController = TextEditingController(
       text: widget.initialData?['description'] ?? AppStrings.descZumba,
     );
@@ -92,8 +84,6 @@ class _UploadClassState extends State<UploadClass> {
     _spotsTotalController.dispose();
     _locationNameController.dispose();
     _locationAddressController.dispose();
-    _priceSingleController.dispose();
-    _price10CardController.dispose();
     _descriptionController.dispose();
     _roomController.dispose();
     super.dispose();
@@ -112,8 +102,6 @@ class _UploadClassState extends State<UploadClass> {
       'spotsTotal': int.tryParse(_spotsTotalController.text.trim()) ?? 25,
       'locationName': _locationNameController.text.trim(),
       'locationAddress': _locationAddressController.text.trim(),
-      'priceSingle': _priceSingleController.text.trim(),
-      'price10Card': _price10CardController.text.trim(),
       'description': _descriptionController.text.trim(),
       'room': _roomController.text.trim(),
       if (isNew) 'spotsBooked': 0,
@@ -322,21 +310,6 @@ class _UploadClassState extends State<UploadClass> {
                   labelText: AppStrings.address,
                 ),
                 validator: (choice) => choice!.isEmpty ? AppStrings.req : null,
-              ),
-              gapH10,
-              TextFormField(
-                controller: _priceSingleController,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.priceClass,
-                ),
-                validator: (choice) => choice!.isEmpty ? AppStrings.req : null,
-              ),
-              gapH10,
-              TextFormField(
-                controller: _price10CardController,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.price10Card,
-                ),
               ),
               gapH10,
               TextFormField(

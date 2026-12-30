@@ -20,8 +20,11 @@ class AppStrings {
   static const String amount = '25';
   static const String stenbyLocation = 'POP Studios, K7 Stenby';
   static const String stenbyAddress = 'Kraftlinjegatan 4, Västerås';
-  static const String priceSingle = '65:-';
-  static const String tenCard = '585:-';
+  // Shared by all classes; older class documents may still store their own price
+  static const String priceSingle = '75:-';
+  static const String tenCard = '700:-';
+  static const String membership =
+      'Z Squad medlem 500:- /mån\n1 månads bindning';
   static const String descZumba =
       '60 minuter glädjefylld dansträningspass med rytmer från hela världen. Här utlovas svett, kondition, koordination, styrka och energi!\n\nInga förkunskaper krävs, du kör efter egen förmåga. Första gången alltid gratis prova på.';
   static const String startTime = 'Välj starttid';
@@ -37,8 +40,6 @@ class AppStrings {
   static const String pickTime = 'Välj tid';
   static const String pickDate = 'Välj datum';
   static const String spotsAmount = 'Totalt antal platser';
-  static const String priceClass = 'Pris per pass';
-  static const String price10Card = 'Pris för 10-kort';
   static const String uploadClass = 'Ladda upp pass';
   static const String saveChanges = 'Spara ändringar';
   static const String repeatClass = 'Upprepa pass';
