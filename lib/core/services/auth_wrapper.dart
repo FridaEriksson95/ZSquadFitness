@@ -6,6 +6,7 @@ import 'package:zsquadfitness/features/auth/views/auth_page.dart';
 import 'package:zsquadfitness/features/auth/views/phone_required.dart';
 import 'package:zsquadfitness/core/services/database.dart';
 import 'package:zsquadfitness/shared/ui/components/bottom_nav.dart';
+import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
 
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
@@ -36,7 +37,9 @@ class AuthWrapper extends StatelessWidget {
               );
 
               if (isGoogleUser) {
-                return PhoneRequiredPage(userId: user.uid);
+                return NarrowContent(
+                  child: PhoneRequiredPage(userId: user.uid),
+                );
               }
               return Scaffold(body: cpi);
             }
@@ -46,7 +49,7 @@ class AuthWrapper extends StatelessWidget {
               (p) => p.providerId == 'google.com',
             );
             if (isGoogleUser && (phone == null || phone.isEmpty)) {
-              return PhoneRequiredPage(userId: user.uid);
+              return NarrowContent(child: PhoneRequiredPage(userId: user.uid));
             }
             return BottomNav(key: BottomNav.globalKey);
           },

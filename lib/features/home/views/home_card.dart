@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
+import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
+import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/features/home/views/class_card.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
@@ -22,8 +24,7 @@ class HomeCard extends StatefulWidget {
 }
 
 class _HomeCardState extends State<HomeCard> {
-  static const int _pageSize = 4;
-  int _visibleCount = _pageSize;
+  int? _visibleCount;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +32,10 @@ class _HomeCardState extends State<HomeCard> {
       return const SizedBox.shrink();
     }
 
-    final visible = widget.classes.take(_visibleCount).toList();
+    // Fill whole rows of the two-column desktop grid
+    final pageSize = context.isWide ? 6 : 4;
+    final visibleCount = _visibleCount ?? pageSize;
+    final visible = widget.classes.take(visibleCount).toList();
     final remaining = widget.classes.length - visible.length;
 
     return BorderCard(
@@ -53,18 +57,22 @@ class _HomeCardState extends State<HomeCard> {
             ],
           ),
           gapH10,
-          for (final doc in visible)
-            Padding(
-              padding: paddingOnlyB5,
-              child: ClassCard(
-                classData: doc.data(),
-                classId: doc.id,
-                isBooked: widget.bookedClassIds.contains(doc.id),
-              ),
-            ),
+          ResponsiveGrid(
+            minItemWidth: 400,
+            spacing: 12,
+            children: [
+              for (final doc in visible)
+                ClassCard(
+                  classData: doc.data(),
+                  classId: doc.id,
+                  isBooked: widget.bookedClassIds.contains(doc.id),
+                ),
+            ],
+          ),
           if (remaining > 0)
             TextButton(
-              onPressed: () => setState(() => _visibleCount += _pageSize),
+              onPressed: () =>
+                  setState(() => _visibleCount = visibleCount + pageSize),
               child: Text(
                 '${AppStrings.showMoreClasses} ($remaining)',
                 style: AppTextStyles.geist16LG.copyWith(
