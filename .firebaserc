@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "zsquadfitness"
+  },
+  "targets": {
+    "zsquadfitness": {
+      "hosting": {
+        "website": [
+          "zsquadfitness"
+        ],
+        "app": [
+          "zsquadfitness-app"
+        ]
+      }
+    }
   }
 }

@@ -116,24 +116,33 @@ firebase deploy --only functions
 - `onClassDeleted` – tar bort bokningar och mejlar deltagarna när ett kommande pass raderas
 - `onClassUpdated` – uppdaterar titel, tid och plats på bokningarna när ett pass ändras
 
-## 🌐 Webbversion på zsquadfitness.se
+## 🌐 Hemsida och webbapp
+Firebase Hosting har två sajter i projektet:
+
+| Mål | Mapp | Firebase-sajt | Domän |
+|---|---|---|---|
+| `website` | `website/` (vanlig HTML) | `zsquadfitness` | `zsquadfitness.se` och `www` |
+| `app` | `build/web` (Flutter) | `zsquadfitness-app` | `app.zsquadfitness.se` |
+
 ```bash
+firebase deploy --only hosting:website        # hemsidan och integritetspolicyn
 flutter build web --release
-firebase deploy --only hosting
+firebase deploy --only hosting:app            # bokningsappen
 ```
-Koppla domänen:
-1. Firebase Console → Hosting → *Add custom domain* → `zsquadfitness.se`, och lägg även till `www.zsquadfitness.se` som omdirigering till den.
-2. Lägg in DNS-posterna Firebase visar där domänens DNS hanteras (Cloudflare om namnservrarna pekar dit, annars Loopia DNS).
-   I Cloudflare: sätt posten till *DNS only* (grå moln), annars kan Firebase inte utfärda certifikatet.
-3. Firebase Console → Authentication → Settings → *Authorized domains* → lägg till domänen, annars fungerar inte Google-inloggning på webben.
+Hemsidan behöver inget byggsteg: ändra i `website/index.html` och deploya.
+
+Koppla en domän till en sajt:
+1. Firebase Console → Hosting → välj sajten → *Add custom domain*.
+2. Lägg in DNS-posterna Firebase visar i Cloudflare och sätt dem till *DNS only* (grått moln), annars kan Firebase inte utfärda certifikatet.
+3. Firebase Console → Authentication → Settings → *Authorized domains* → lägg till domänen, annars fungerar inte Google-inloggning på den.
 
 ## 🚀 Inför release i App Store och Google Play
 - Byt app-id från `com.example.zsquadfitness` (Android `applicationId`/`namespace`, iOS `PRODUCT_BUNDLE_IDENTIFIER`)
   innan första uppladdningen, registrera de nya apparna i Firebase och kör `flutterfire configure` igen.
 - Android: skapa en release-nyckel och lägg till dess SHA-1 i Firebase (krävs för Google-inloggning).
 - iOS: lägg till *Sign in with Apple* (krävs av Apple när Google-inloggning erbjuds).
-- Integritetspolicy: `web/integritetspolicy.html` publiceras med webbversionen. Fyll i de gulmarkerade fälten först
-  och ange länken i App Store Connect och Google Play Console.
+- Integritetspolicy: `website/integritetspolicy.html`, publicerad på https://zsquadfitness.se/integritetspolicy.html.
+  Ange länken i App Store Connect och Google Play Console.
 
 ## 📌 Status
 Detta är ett aktivt examensarbete/projekt under vidareutveckling.
