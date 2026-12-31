@@ -24,6 +24,7 @@
   <link rel="preload" href="fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/Vidaloka-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script src="prices.js" defer></script>
 
   <script type="application/ld+json">
   {
@@ -103,18 +104,18 @@
         <div class="cards">
           <article class="card">
             <h3>Drop-in</h3>
-            <p class="price">75 kr</p>
+            <p class="price"><span data-price="single">75</span> kr</p>
             <p>per pass</p>
           </article>
           <article class="card card-featured">
             <h3>10-kort</h3>
-            <p class="price">700 kr</p>
-            <p>70 kr per pass</p>
+            <p class="price"><span data-price="tenCard">700</span> kr</p>
+            <p><span data-price="tenCardPerClass">70</span> kr per pass</p>
           </article>
           <article class="card">
             <h3>Z Squad medlem</h3>
-            <p class="price">500 kr<span>/mån</span></p>
-            <p>1 månads bindning</p>
+            <p class="price"><span data-price="membership">500</span> kr<small>/mån</small></p>
+            <p data-price="membershipTerms">1 månads bindning</p>
           </article>
         </div>
         <p class="center muted">Första passet är gratis – boka in dig som vanligt.</p>

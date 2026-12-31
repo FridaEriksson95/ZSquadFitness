@@ -100,7 +100,8 @@ p { margin: 0 0 14px; }
 .card p { margin: 0; color: var(--muted); }
 .card-featured { border-color: var(--turquoise); box-shadow: 0 0 30px rgba(8, 250, 177, 0.12); }
 .price { font-family: "Vidaloka", serif; font-size: 44px; color: var(--green) !important; margin: 6px 0 2px !important; }
-.price span { font-size: 20px; color: var(--muted); }
+.price span { font: inherit; color: inherit; }
+.price small { font-size: 20px; color: var(--muted); }
 
 .place { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 56px; }
 .place > div { border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }

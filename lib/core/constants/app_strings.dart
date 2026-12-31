@@ -20,11 +20,6 @@ class AppStrings {
   static const String amount = '25';
   static const String stenbyLocation = 'POP Studios, K7 Stenby';
   static const String stenbyAddress = 'Kraftlinjegatan 4, Västerås';
-  // Shared by all classes; older class documents may still store their own price
-  static const String priceSingle = '75:-';
-  static const String tenCard = '700:-';
-  static const String membership =
-      'Z Squad medlem 500:- /mån\n1 månads bindning';
   static const String descZumba =
       '60 minuter glädjefylld dansträningspass med rytmer från hela världen. Här utlovas svett, kondition, koordination, styrka och energi!\n\nInga förkunskaper krävs, du kör efter egen förmåga. Första gången alltid gratis prova på.';
   static const String startTime = 'Välj starttid';
@@ -91,6 +86,13 @@ class AppStrings {
   //EditProfileDialog
   static const String editProfileTitle = 'ÄNDRA PROFILINFO';
   static const String save = 'SPARA';
+  static const String editPrices = 'Redigera priser';
+  static const String priceSingleLabel = 'Pris per pass (kr)';
+  static const String priceTenCardLabel = 'Pris för 10-kort (kr)';
+  static const String priceMembershipLabel = 'Medlemskap per mån (kr)';
+  static const String membershipTermsLabel = 'Villkor för medlemskap';
+  static const String invalidPrice = 'Ange priserna i hela kronor';
+  static const String pricesSaved = 'Priserna är sparade';
   static const String saving = 'Sparar...';
   static const String profileUpdated = 'Uppdateringar sparade!';
   static const String emailVerificationSent =
@@ -177,6 +179,7 @@ class AppStrings {
   static const String bookingConfirmation = 'Bokningsbekräftelse';
   static const String perClass = '/Pass';
   static const String perTenCard = '/10-kort';
+  static const String membershipPrefix = 'Z Squad medlem';
   static const String available = 'lediga';
   static const String bookClass = 'BOKA PASS';
   static const String bookingFailed = 'Bokningen misslyckades:';
