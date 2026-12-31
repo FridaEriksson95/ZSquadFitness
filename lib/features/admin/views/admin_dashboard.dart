@@ -287,7 +287,8 @@ Widget _buildClassCard(
                       style: AppTextStyles.vidaLoka24G,
                     ),
                     Text(
-                      '${data['title'] ?? AppStrings.zumba}  •  ${data['time'] ?? ''}',
+                      '${data['title'] ?? AppStrings.zumba}  •  ${data['time'] ?? ''}'
+                      '${data['eventPrice'] is num ? '  •  ${AppStrings.eventClass} ${(data['eventPrice'] as num).toInt()}:-' : ''}',
                       style: AppTextStyles.vidaLoka16W,
                     ),
                     Text(
