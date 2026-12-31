@@ -70,7 +70,7 @@
           ]
         },
         {
-          "source": "**/*.@(html|xml|txt|js)",
+          "source": "**/*.@(html|xml|txt|js|css)",
           "headers": [
             {
               "key": "Cache-Control",
@@ -79,7 +79,7 @@
           ]
         },
         {
-          "source": "**/*.@(css|png|jpg|webp|woff2)",
+          "source": "**/*.@(png|jpg|webp|woff2)",
           "headers": [
             {
               "key": "Cache-Control",
