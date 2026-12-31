@@ -5,7 +5,8 @@ import {
   onDocumentDeleted,
   onDocumentUpdated,
 } from "firebase-functions/v2/firestore";
-import {defineSecret} from "firebase-functions/params";
+import {defineSecret, defineString} from "firebase-functions/params";
+import {onSchedule} from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import {Resend} from "resend";
@@ -15,6 +16,10 @@ admin.initializeApp();
 setGlobalOptions({maxInstances: 10, region: "europe-west1"});
 
 const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
+const YOUTUBE_CHANNEL_ID = defineString("YOUTUBE_CHANNEL_ID", {
+  description: "YouTube-kanalens id (börjar med UC), från YouTube Studio → " +
+    "Inställningar → Kanal → Avancerade inställningar",
+});
 const FROM_ADDRESS = "ZSquad Fitness <noreply@zsquadfitness.se>";
 
 const ConfirmationStatus = {
@@ -405,5 +410,56 @@ export const onClassUpdated = onDocumentUpdated(
       fields: Object.keys(changes),
       count: bookingsSnap.size,
     });
+  },
+);
+
+/**
+ * Decodes the XML entities YouTube uses in feed titles.
+ * @param {string} text Raw XML text
+ * @return {string} Decoded text
+ */
+function decodeXml(text: string): string {
+  return text
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, "\"")
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * Copies the latest clips from the channel's public feed (no API key needed)
+ * to settings/youtube, which the app and the website read. The feed only
+ * holds the 15 newest uploads.
+ */
+export const syncYoutubeVideos = onSchedule(
+  {schedule: "every 30 minutes", timeZone: "Europe/Stockholm"},
+  async () => {
+    const channelId = YOUTUBE_CHANNEL_ID.value().trim();
+    if (!channelId) {
+      logger.warn("YOUTUBE_CHANNEL_ID is not set");
+      return;
+    }
+    const res = await fetch(
+      "https://www.youtube.com/feeds/videos.xml?channel_id=" +
+        encodeURIComponent(channelId),
+    );
+    if (!res.ok) {
+      throw new Error(`YouTube feed returned ${res.status}`);
+    }
+    const xml = await res.text();
+    const videos = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)]
+      .map(([, entry]) => ({
+        id: entry.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)?.[1] ?? "",
+        title: decodeXml(entry.match(/<title>([^<]*)<\/title>/)?.[1] ?? ""),
+        published: entry.match(/<published>([^<]+)<\/published>/)?.[1] ?? "",
+      }))
+      .filter((v) => v.id);
+
+    await admin.firestore().doc("settings/youtube").set({
+      videos,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    logger.info(`Synced ${videos.length} YouTube videos`);
   },
 );

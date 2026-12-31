@@ -245,3 +245,14 @@ describe('prices', () => {
     await assertFails(getDoc(doc(db('anna'), 'settings/other')));
   });
 });
+
+describe('youtube videos', () => {
+  test('anyone can read the video list', async () => {
+    await seed({'settings/youtube': {videos: []}});
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'settings/youtube')));
+  });
+
+  test('not even admin can write it from the app', async () => {
+    await assertFails(setDoc(doc(db('admin'), 'settings/youtube'), {videos: []}));
+  });
+});
