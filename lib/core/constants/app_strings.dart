@@ -251,6 +251,11 @@ class AppStrings {
   static const String navBookings = 'Mina bokningar';
   static const String navAdmin = 'Admin';
   static const String navProfile = 'Profil';
+  static const String navPractice = 'Öva hemma';
+  static const String practiceTitle = 'ÖVA HEMMA';
+  static const String practiceIntro =
+      'Koreografier och klipp att dansa med hemma';
+  static const String noVideos = 'Inga klipp än – titta in snart!';
   static const String upcomingClasses = 'KOMMANDE PASS';
   static const String unknown = 'Okänd';
 }
