@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:zsquadfitness/features/admin/views/admin_dashboard.dart';
 import 'package:zsquadfitness/features/bookings/views/bookings.dart';
 import 'package:zsquadfitness/features/home/views/home.dart';
+import 'package:zsquadfitness/features/practice/views/practice.dart';
 import 'package:zsquadfitness/features/profile/views/profile.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/shared/ui/components/desktop_nav_bar.dart';
 import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_colors.dart';
+import 'package:zsquadfitness/shared/ui/theme/app_textstyles.dart';
 
 /// Main bottom navigation bar
 /// Swaps first tab by role (admin/user)
@@ -23,8 +25,65 @@ class BottomNav extends StatefulWidget {
   State<BottomNav> createState() => BottomNavState();
 }
 
+/// Tab indexes in the IndexedStack; profile and practice share the menu item
+const int _profileTab = 2;
+const int _practiceTab = 3;
+
 class BottomNavState extends State<BottomNav> {
   int currentTabIndex = 1;
+  final _curvedNavKey = GlobalKey<CurvedNavigationBarState>();
+
+  int get _navIndex =>
+      currentTabIndex >= _profileTab ? _profileTab : currentTabIndex;
+
+  Future<void> _openMenu() async {
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: paddingOnlyTB,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _menuTile(
+                context,
+                Icons.person_rounded,
+                AppStrings.navProfile,
+                _profileTab,
+              ),
+              _menuTile(
+                context,
+                Icons.ondemand_video_rounded,
+                AppStrings.navPractice,
+                _practiceTab,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice != null) {
+      setState(() => currentTabIndex = choice);
+    } else {
+      // The curved bar already moved to the menu item; move it back
+      _curvedNavKey.currentState?.setPage(_navIndex);
+    }
+  }
+
+  Widget _menuTile(BuildContext context, IconData icon, String label, int tab) {
+    final selected = currentTabIndex == tab;
+    final color = selected ? AppColors.neonGreen : AppColors.lightGrey;
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(label, style: AppTextStyles.geist18W.copyWith(color: color)),
+      onTap: () => Navigator.pop(context, tab),
+    );
+  }
 
   // Funtion used to jump directly to bookings/admin tab
   void switchToBookings() {
@@ -59,6 +118,7 @@ class BottomNavState extends State<BottomNav> {
                 : const BookingsPage(key: PageStorageKey('bookings')),
             const HomePage(key: PageStorageKey('home')),
             const ProfilePage(key: PageStorageKey('profile')),
+            const PracticePage(key: PageStorageKey('practice')),
           ],
         );
 
@@ -81,7 +141,12 @@ class BottomNavState extends State<BottomNav> {
                         AppStrings.navBookings,
                       ),
                 const DesktopNavItem(
-                  2,
+                  _practiceTab,
+                  Icons.ondemand_video_rounded,
+                  AppStrings.navPractice,
+                ),
+                const DesktopNavItem(
+                  _profileTab,
                   Icons.person_rounded,
                   AppStrings.navProfile,
                 ),
@@ -100,8 +165,13 @@ class BottomNavState extends State<BottomNav> {
             color: AppColors.lightBg,
             buttonBackgroundColor: const Color.fromRGBO(157, 255, 0, 0.18),
             animationDuration: duration500,
-            index: currentTabIndex,
+            key: _curvedNavKey,
+            index: _navIndex,
             onTap: (int index) {
+              if (index == _profileTab) {
+                _openMenu();
+                return;
+              }
               setState(() {
                 currentTabIndex = index;
               });
@@ -132,9 +202,9 @@ class BottomNavState extends State<BottomNav> {
               Padding(
                 padding: paddingOnlyTB,
                 child: Icon(
-                  Icons.person_rounded,
+                  Icons.menu_rounded,
                   size: 40,
-                  color: currentTabIndex == 2
+                  color: currentTabIndex >= _profileTab
                       ? AppColors.neonGreen
                       : AppColors.lightGrey,
                 ),
