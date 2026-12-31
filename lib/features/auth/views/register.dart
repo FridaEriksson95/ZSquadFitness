@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/components/website_link.dart';
 import 'package:zsquadfitness/features/auth/auth_actions.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_textfield.dart';
 import 'package:zsquadfitness/shared/ui/components/primary_button.dart';
@@ -265,7 +266,9 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                             ),
                           ),
 
-                          gapH20,
+                          gapH10,
+                          const WebsiteLink(),
+                          gapH10,
                           Padding(padding: paddingZero, child: logoBlack120),
                         ],
                       ),
