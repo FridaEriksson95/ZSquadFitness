@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/shared/ui/components/website_link.dart';
 import 'package:zsquadfitness/features/auth/auth_actions.dart';
 import 'package:zsquadfitness/features/auth/views/reset_password.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_textfield.dart';
@@ -187,7 +188,9 @@ class _SignInPageState extends State<SignInPage> {
                               ),
                             ],
                           ),
-                          gapH20,
+                          gapH10,
+                          const WebsiteLink(),
+                          gapH10,
                           Padding(
                             padding: EdgeInsets.zero,
                             child: logoBlack300,

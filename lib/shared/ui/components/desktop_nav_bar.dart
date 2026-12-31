@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/core/utils/email_launcher.dart';
+import 'package:zsquadfitness/shared/ui/components/website_link.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_assets.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_colors.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_textstyles.dart';
@@ -67,6 +68,21 @@ class DesktopNavBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             gapW12,
           ],
+          TextButton.icon(
+            onPressed: () => openWebsite(context),
+            icon: const Icon(
+              Icons.language_rounded,
+              color: AppColors.lightGrey,
+              size: 22,
+            ),
+            label: Text(
+              AppStrings.navWebsite,
+              style: AppTextStyles.geist16LG.copyWith(
+                fontWeight: FontWeight.normal,
+              ),
+            ),
+          ),
+          gapW12,
           IconButton(
             icon: Icon(
               Icons.email_rounded,
