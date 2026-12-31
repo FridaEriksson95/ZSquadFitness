@@ -47,11 +47,18 @@ class ClassCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      classData['title'] ?? AppStrings.zumba,
-                      style: AppTextStyles.vidaLoka20G,
+                    // Wrap lets the badge drop below a long title
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          classData['title'] ?? AppStrings.zumba,
+                          style: AppTextStyles.vidaLoka20G,
+                        ),
+                        if (classData['eventPrice'] is num) const _EventBadge(),
+                      ],
                     ),
-                    if (classData['eventPrice'] is num) const _EventBadge(),
                     Text(
                       classData['time'] ?? AppStrings.noTime,
                       style: AppTextStyles.vidaLoka16W,
@@ -118,7 +125,6 @@ class _EventBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(top: 2, bottom: 2),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.gold.withValues(alpha: 0.18),
