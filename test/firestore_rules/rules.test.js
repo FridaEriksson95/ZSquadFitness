@@ -217,3 +217,31 @@ describe('bookings', () => {
     await assertFails(getDoc(doc(db('bert'), 'users/anna/bookings/c1')));
   });
 });
+
+describe('prices', () => {
+  const prices = {single: 75, tenCard: 700, membership: 500, membershipTerms: '1 månads bindning'};
+
+  test('anyone can read the prices, also without signing in', async () => {
+    await seed({'settings/prices': prices});
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'settings/prices')));
+  });
+
+  test('admin can change the prices', async () => {
+    await assertSucceeds(setDoc(doc(db('admin'), 'settings/prices'), prices));
+  });
+
+  test('participants cannot change the prices', async () => {
+    await assertFails(setDoc(doc(db('anna'), 'settings/prices'), {...prices, single: 1}));
+  });
+
+  test('prices must be whole kronor without extra fields', async () => {
+    await assertFails(setDoc(doc(db('admin'), 'settings/prices'), {...prices, single: '75'}));
+    await assertFails(setDoc(doc(db('admin'), 'settings/prices'), {...prices, single: -5}));
+    await assertFails(setDoc(doc(db('admin'), 'settings/prices'), {...prices, extra: true}));
+  });
+
+  test('only the prices document is open', async () => {
+    await assertFails(setDoc(doc(db('admin'), 'settings/other'), prices));
+    await assertFails(getDoc(doc(db('anna'), 'settings/other')));
+  });
+});

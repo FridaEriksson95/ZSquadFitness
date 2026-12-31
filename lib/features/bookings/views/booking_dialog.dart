@@ -178,6 +178,7 @@ class _BookingDialogState extends State<BookingDialog> {
       shape: RoundedRectangleBorder(borderRadius: borderRadius24),
       backgroundColor: Colors.transparent,
       insetPadding: paddingVH,
+      constraints: const BoxConstraints(maxWidth: maxAppWidth),
       child: BorderCard(
         padding: paddingZero,
         margin: marginZero,

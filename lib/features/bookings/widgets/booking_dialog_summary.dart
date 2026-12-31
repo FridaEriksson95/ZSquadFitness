@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/core/services/price_service.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
@@ -119,28 +120,39 @@ class BookingDialogSummary extends StatelessWidget {
 
                 gapH10,
 
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.phonelink_ring_rounded,
-                      color: AppColors.gold,
-                      size: 20,
-                    ),
-                    gapW5,
-                    Text(
-                      '${AppStrings.priceSingle} ${AppStrings.perClass}  |  ${AppStrings.tenCard} ${AppStrings.perTenCard} ',
-                      style: AppTextStyles.geist18T.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                gapH5,
-                Text(
-                  AppStrings.membership,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.geist14LG,
+                StreamBuilder<Prices>(
+                  stream: PriceService().streamPrices(),
+                  builder: (context, snapshot) {
+                    final prices = snapshot.data;
+                    if (prices == null) return const SizedBox(height: 46);
+                    return Column(
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.phonelink_ring_rounded,
+                              color: AppColors.gold,
+                              size: 20,
+                            ),
+                            gapW5,
+                            Text(
+                              '${prices.single}:- ${AppStrings.perClass}  |  ${prices.tenCard}:- ${AppStrings.perTenCard} ',
+                              style: AppTextStyles.geist18T.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        gapH5,
+                        Text(
+                          '${AppStrings.membershipPrefix} ${prices.membership}:- /mån\n${prices.membershipTerms}',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.geist14LG,
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 gapH10,
 

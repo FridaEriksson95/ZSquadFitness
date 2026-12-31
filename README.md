@@ -130,6 +130,7 @@ flutter build web --release
 firebase deploy --only hosting:app            # bokningsappen
 ```
 Hemsidan behöver inget byggsteg: ändra i `website/index.html` och deploya.
+Priserna redigeras i appen under *Admin → Redigera priser* och sparas i `settings/prices` i Firestore. Både appen och hemsidan läser därifrån; siffrorna i `index.html` visas bara om hämtningen misslyckas.
 
 Koppla en domän till en sajt:
 1. Firebase Console → Hosting → välj sajten → *Add custom domain*.

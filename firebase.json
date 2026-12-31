@@ -70,7 +70,7 @@
           ]
         },
         {
-          "source": "**/*.@(html|xml|txt)",
+          "source": "**/*.@(html|xml|txt|js)",
           "headers": [
             {
               "key": "Cache-Control",

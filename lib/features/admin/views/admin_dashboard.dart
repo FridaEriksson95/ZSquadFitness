@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/features/admin/widgets/edit_prices_dialog.dart';
 import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
 import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/core/utils/query_docs_helper.dart';
@@ -180,7 +181,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
               },
             ),
 
-            gapH10,
+            TextButton.icon(
+              onPressed: () => EditPricesDialog.show(context),
+              icon: const Icon(Icons.sell_rounded, color: AppColors.gold),
+              label: Text(
+                AppStrings.editPrices,
+                style: AppTextStyles.geist16LG.copyWith(color: AppColors.gold),
+              ),
+            ),
             TabBar(
               labelColor: AppColors.gold,
               unselectedLabelColor: AppColors.lightGrey,
