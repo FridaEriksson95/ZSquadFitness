@@ -115,7 +115,7 @@ firebase deploy --only functions
 - `deleteUserAccountData` – raderar konto och bokningar
 - `onClassDeleted` – tar bort bokningar och mejlar deltagarna när ett kommande pass raderas
 - `onClassUpdated` – uppdaterar titel, tid och plats på bokningarna när ett pass ändras
-- `syncYoutubeVideos` – hämtar de 15 senaste klippen från YouTube-kanalens öppna flöde var 30:e minut till `settings/youtube`, som *Öva hemma* i appen och på hemsidan läser. Första deployen frågar efter `YOUTUBE_CHANNEL_ID` (börjar med `UC`, finns i YouTube Studio → Inställningar → Kanal → Avancerade inställningar) och sparar det i `functions/.env.zsquadfitness`.
+- `syncYoutubeVideos` – hämtar de 15 senaste klippen från YouTube-kanalens öppna flöde var 30:e minut till `settings/youtube`, som *Koreografier* i appen och på hemsidan läser. Första deployen frågar efter `YOUTUBE_CHANNEL_ID` (börjar med `UC`, står efter `/channel/` i adressfältet i YouTube Studio) och sparar det i `functions/.env.zsquadfitness`.
 
 ## 🌐 Hemsida och webbapp
 Firebase Hosting har två sajter i projektet:

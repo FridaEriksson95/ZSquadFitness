@@ -36,7 +36,7 @@
       figure.append(button, caption);
       grid.append(figure);
     }
-    document.getElementById('ova-hemma').hidden = false;
+    document.getElementById('koreografier').hidden = false;
     document.querySelector('[data-videos-link]').hidden = false;
   } catch (_) {
     // Leave the section hidden
