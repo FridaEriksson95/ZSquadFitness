@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/core/services/video_service.dart';
+import 'package:zsquadfitness/features/practice/views/video_embed.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_appbar.dart';
 import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
@@ -126,31 +126,10 @@ class _VideoCard extends StatelessWidget {
   }
 }
 
-class _VideoPlayerDialog extends StatefulWidget {
+class _VideoPlayerDialog extends StatelessWidget {
   final YoutubeVideo video;
 
   const _VideoPlayerDialog({required this.video});
-
-  @override
-  State<_VideoPlayerDialog> createState() => _VideoPlayerDialogState();
-}
-
-class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
-  late final YoutubePlayerController _controller =
-      YoutubePlayerController.fromVideoId(
-        videoId: widget.video.id,
-        autoPlay: true,
-        params: const YoutubePlayerParams(
-          showFullscreenButton: true,
-          strictRelatedVideos: true,
-        ),
-      );
-
-  @override
-  void dispose() {
-    _controller.close();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +148,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
                 child: Padding(
                   padding: paddingAll12,
                   child: Text(
-                    widget.video.title,
+                    video.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.geist16LG.copyWith(
@@ -184,7 +163,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
               ),
             ],
           ),
-          YoutubePlayer(controller: _controller),
+          VideoEmbed(videoId: video.id),
         ],
       ),
     );
