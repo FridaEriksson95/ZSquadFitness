@@ -43,6 +43,7 @@ class ConfirmationDialog extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: borderRadius24),
       backgroundColor: Colors.transparent,
       insetPadding: paddingVH,
+      constraints: const BoxConstraints(maxWidth: maxAppWidth),
       child: BorderCard(
         margin: marginZero,
         alpha: 0.55,
