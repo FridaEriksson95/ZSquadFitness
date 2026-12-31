@@ -253,9 +253,11 @@ class AppStrings {
   static const String navProfile = 'Profil';
   static const String navPractice = 'Koreografier';
   static const String practiceTitle = 'KOREOGRAFIER';
-  static const String practiceIntro =
-      'Klipp från Z Squad att dansa med hemma';
+  static const String practiceIntro = 'Klipp från Z Squad att dansa med hemma';
   static const String noVideos = 'Inga klipp än – titta in snart!';
+  static const String moreVideos = 'Fler klipp på YouTube';
+  static const String youtubeChannelUrl =
+      'https://www.youtube.com/channel/UCweD67qN7scRpHdF4uLXA8w';
   static const String upcomingClasses = 'KOMMANDE PASS';
   static const String unknown = 'Okänd';
 }

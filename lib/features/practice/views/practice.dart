@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
 import 'package:zsquadfitness/core/services/video_service.dart';
@@ -6,6 +7,7 @@ import 'package:zsquadfitness/features/practice/views/video_embed.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_appbar.dart';
 import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
+import 'package:zsquadfitness/shared/ui/components/snackbar_utils.dart';
 import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_colors.dart';
 import 'package:zsquadfitness/shared/ui/theme/app_textstyles.dart';
@@ -53,12 +55,39 @@ class PracticePage extends StatelessWidget {
                       for (final video in videos) _VideoCard(video: video),
                     ],
                   ),
+                if (videos != null) ...[
+                  gapH20,
+                  TextButton.icon(
+                    onPressed: () => _openChannel(context),
+                    icon: const Icon(
+                      Icons.open_in_new_rounded,
+                      size: 18,
+                      color: AppColors.neonGreen,
+                    ),
+                    label: Text(
+                      AppStrings.moreVideos,
+                      style: AppTextStyles.geist16LG.copyWith(
+                        color: AppColors.neonGreen,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           );
         },
       ),
     );
+  }
+}
+
+Future<void> _openChannel(BuildContext context) async {
+  final opened = await launchUrl(
+    Uri.parse(AppStrings.youtubeChannelUrl),
+    mode: LaunchMode.externalApplication,
+  );
+  if (!opened && context.mounted) {
+    showAppSnackBar(context, message: AppStrings.cantOpenLink);
   }
 }
 
