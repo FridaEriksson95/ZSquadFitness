@@ -120,40 +120,55 @@ class BookingDialogSummary extends StatelessWidget {
 
                 gapH10,
 
-                StreamBuilder<Prices>(
-                  stream: PriceService().streamPrices(),
-                  builder: (context, snapshot) {
-                    final prices = snapshot.data;
-                    if (prices == null) return const SizedBox(height: 46);
-                    return Column(
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.phonelink_ring_rounded,
-                              color: AppColors.gold,
-                              size: 20,
-                            ),
-                            gapW5,
-                            Text(
-                              '${prices.single}:- ${AppStrings.perClass}  |  ${prices.tenCard}:- ${AppStrings.perTenCard} ',
-                              style: AppTextStyles.geist18T.copyWith(
-                                color: Colors.white,
+                if (classData['eventPrice'] is num)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.star_rounded, color: AppColors.gold, size: 20),
+                      gapW5,
+                      Text(
+                        '${AppStrings.eventClass} ${(classData['eventPrice'] as num).toInt()}:-',
+                        style: AppTextStyles.geist18T.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  StreamBuilder<Prices>(
+                    stream: PriceService().streamPrices(),
+                    builder: (context, snapshot) {
+                      final prices = snapshot.data;
+                      if (prices == null) return const SizedBox(height: 46);
+                      return Column(
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.phonelink_ring_rounded,
+                                color: AppColors.gold,
+                                size: 20,
                               ),
-                            ),
-                          ],
-                        ),
-                        gapH5,
-                        Text(
-                          '${AppStrings.membershipPrefix} ${prices.membership}:- /mån\n${prices.membershipTerms}',
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.geist14LG,
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                              gapW5,
+                              Text(
+                                '${prices.single}:- ${AppStrings.perClass}  |  ${prices.tenCard}:- ${AppStrings.perTenCard} ',
+                                style: AppTextStyles.geist18T.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                          gapH5,
+                          Text(
+                            '${AppStrings.membershipPrefix} ${prices.membership}:- /mån\n${prices.membershipTerms}',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.geist14LG,
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 gapH10,
 
                 divider300,

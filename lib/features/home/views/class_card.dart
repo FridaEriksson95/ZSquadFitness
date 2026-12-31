@@ -51,6 +51,7 @@ class ClassCard extends StatelessWidget {
                       classData['title'] ?? AppStrings.zumba,
                       style: AppTextStyles.vidaLoka20G,
                     ),
+                    if (classData['eventPrice'] is num) const _EventBadge(),
                     Text(
                       classData['time'] ?? AppStrings.noTime,
                       style: AppTextStyles.vidaLoka16W,
@@ -106,6 +107,27 @@ class ClassCard extends StatelessWidget {
                 },
           color: booked ? AppColors.lightGrey : AppColors.neonGreen,
         ),
+      ),
+    );
+  }
+}
+
+class _EventBadge extends StatelessWidget {
+  const _EventBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.gold.withValues(alpha: 0.18),
+        border: Border.all(color: AppColors.gold),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        AppStrings.eventBadge,
+        style: AppTextStyles.geist14LG.copyWith(color: AppColors.gold),
       ),
     );
   }

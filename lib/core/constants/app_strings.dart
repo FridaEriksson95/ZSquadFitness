@@ -180,6 +180,9 @@ class AppStrings {
   static const String perClass = '/Pass';
   static const String perTenCard = '/10-kort';
   static const String membershipPrefix = 'Z Squad medlem';
+  static const String eventClass = 'Eventpass';
+  static const String eventBadge = 'EVENT';
+  static const String eventPriceLabel = 'Pris för eventet (kr)';
   static const String available = 'lediga';
   static const String bookClass = 'BOKA PASS';
   static const String bookingFailed = 'Bokningen misslyckades:';

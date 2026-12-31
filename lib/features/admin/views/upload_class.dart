@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:zsquadfitness/features/admin/helpers/upload_class_helper.dart';
 import 'package:zsquadfitness/features/admin/services/upload_class_service.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_dropdownfield.dart';
@@ -41,6 +42,8 @@ class _UploadClassState extends State<UploadClass> {
   late TextEditingController _locationAddressController;
   late TextEditingController _descriptionController;
   late TextEditingController _roomController;
+  late TextEditingController _eventPriceController;
+  late bool _isEvent;
 
   // Date from the picker (or the saved class), so it never has to be parsed back from text
   DateTime? _pickedDate;
@@ -74,6 +77,11 @@ class _UploadClassState extends State<UploadClass> {
     _roomController = TextEditingController(
       text: widget.initialData?['room'] ?? AppStrings.room,
     );
+    final eventPrice = widget.initialData?['eventPrice'] as num?;
+    _isEvent = eventPrice != null;
+    _eventPriceController = TextEditingController(
+      text: eventPrice?.toInt().toString() ?? '',
+    );
   }
 
   @override
@@ -86,6 +94,7 @@ class _UploadClassState extends State<UploadClass> {
     _locationAddressController.dispose();
     _descriptionController.dispose();
     _roomController.dispose();
+    _eventPriceController.dispose();
     super.dispose();
   }
 
@@ -104,6 +113,11 @@ class _UploadClassState extends State<UploadClass> {
       'locationAddress': _locationAddressController.text.trim(),
       'description': _descriptionController.text.trim(),
       'room': _roomController.text.trim(),
+      // Event classes have their own price instead of the shared prices
+      if (_isEvent)
+        'eventPrice': int.parse(_eventPriceController.text.trim())
+      else if (!isNew)
+        'eventPrice': FieldValue.delete(),
       if (isNew) 'spotsBooked': 0,
       if (isNew) 'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -320,6 +334,33 @@ class _UploadClassState extends State<UploadClass> {
                 ),
                 maxLines: 7,
               ),
+              gapH10,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(AppStrings.eventClass, style: AppTextStyles.geist18W),
+                  gapW35,
+                  Switch(
+                    value: _isEvent,
+                    onChanged: (choice) => setState(() => _isEvent = choice),
+                    activeThumbColor: AppColors.neonGreen,
+                    inactiveThumbColor: AppColors.lightGrey,
+                    inactiveTrackColor: AppColors.greenish,
+                  ),
+                ],
+              ),
+              if (_isEvent)
+                TextFormField(
+                  controller: _eventPriceController,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.eventPriceLabel,
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  validator: (choice) => int.tryParse(choice ?? '') == null
+                      ? AppStrings.req
+                      : null,
+                ),
               gapH10,
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
