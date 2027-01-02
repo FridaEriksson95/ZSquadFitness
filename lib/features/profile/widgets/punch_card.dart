@@ -32,6 +32,11 @@ const double _slotHeight = 60;
 const double _slotWidth = 43;
 const double _bottomRowTop = 124;
 
+// Middle of the round part of the pin in card_logo.png (286 x 400)
+const double _holeCenterX = 125 / 286;
+const double _holeCenterY = 208 / 400;
+const double _holeSize = 24;
+
 class _PunchCardState extends State<PunchCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _punch = AnimationController(
@@ -227,16 +232,14 @@ class _PunchCardState extends State<PunchCard>
     );
   }
 
-  /// Darkens the logo and cuts a hole through the heart; [progress] 0..1
+  /// Darkens the logo and punches a black hole over the Z; [progress] 0..1
   Widget _punchedLogo(Widget logo, double s, {required double progress}) {
     final hole = Curves.elasticOut.transform((progress * 1.3).clamp(0.0, 1.0));
     final dim = 1 - 0.6 * Curves.easeOut.transform(progress);
-    final flash = progress < 0.5 ? 1 - progress * 2 : 0.0;
-    final holeSize = 20 * s;
+    final holeSize = _holeSize * s;
 
     return Stack(
       clipBehavior: Clip.none,
-      alignment: const Alignment(-0.1, 0.05),
       children: [
         Positioned.fill(
           child: ColorFiltered(
@@ -249,33 +252,18 @@ class _PunchCardState extends State<PunchCard>
             child: logo,
           ),
         ),
-        if (flash > 0)
-          Container(
-            width: holeSize * (1 + 1.6 * (1 - flash)),
-            height: holeSize * (1 + 1.6 * (1 - flash)),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.neonPink.withValues(alpha: flash),
-                width: 2 * s,
+        Positioned(
+          left: _holeCenterX * _slotWidth * s - holeSize / 2,
+          top: _holeCenterY * _slotHeight * s - holeSize / 2,
+          width: holeSize,
+          height: holeSize,
+          child: Transform.scale(
+            scale: hole,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black,
               ),
-            ),
-          ),
-        Transform.scale(
-          scale: hole,
-          child: Container(
-            width: holeSize,
-            height: holeSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.black,
-              border: Border.all(color: AppColors.neonPink, width: 1.5 * s),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.neonPink.withValues(alpha: 0.6),
-                  blurRadius: 6 * s,
-                ),
-              ],
             ),
           ),
         ),
