@@ -98,7 +98,8 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                       ),
                       builder: (context, usersSnap) {
                         if (usersSnap.connectionState ==
-                            ConnectionState.waiting) {
+                                ConnectionState.waiting &&
+                            !usersSnap.hasData) {
                           return Padding(padding: paddingAll24, child: cpi);
                         }
 
@@ -107,29 +108,45 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Padding(
-                              padding: paddingAll8,
-                              child: OutlinedButton.icon(
-                                onPressed: () async {
-                                  final emails =
-                                      ClassInfoBookedUsersHelper.extractValidEmails(
-                                        rows,
-                                      );
-
-                                  if (!context.mounted) return;
-                                  await openEmailToClients(
-                                    context,
-                                    emails: emails,
-                                    subject: _emailSubject,
-                                  );
-                                },
-                                icon: Icon(
-                                  Icons.email_outlined,
-                                  color: AppColors.neonGreen,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: rows.every((r) => r.attended)
+                                      ? null
+                                      : () => _markAllAttended(context, rows),
+                                  icon: Icon(
+                                    Icons.done_all_rounded,
+                                    color: AppColors.neonGreen,
+                                  ),
+                                  label: Text(AppStrings.markAllAttended),
+                                  style: outlinedButtonNG,
                                 ),
-                                label: Text(AppStrings.emailAllBooked),
-                                style: outlinedButtonNG,
-                              ),
+                                Padding(
+                                  padding: paddingAll8,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final emails =
+                                          ClassInfoBookedUsersHelper.extractValidEmails(
+                                            rows,
+                                          );
+
+                                      if (!context.mounted) return;
+                                      await openEmailToClients(
+                                        context,
+                                        emails: emails,
+                                        subject: _emailSubject,
+                                      );
+                                    },
+                                    icon: Icon(
+                                      Icons.email_outlined,
+                                      color: AppColors.neonGreen,
+                                    ),
+                                    label: Text(AppStrings.emailAllBooked),
+                                    style: outlinedButtonNG,
+                                  ),
+                                ),
+                              ],
                             ),
 
                             ListView.builder(
@@ -147,6 +164,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   bookingRef: row.bookingRef,
                                   userId: row.userId,
                                   paidWith: row.paidWith,
+                                  attended: row.attended,
                                 );
                               },
                             ),
@@ -163,6 +181,38 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
         ),
       ),
     );
+  }
+
+  /// The applyAttendance function takes or returns the clip
+  Future<void> _setAttended(
+    BuildContext context,
+    DocumentReference bookingRef,
+    bool attended,
+  ) async {
+    try {
+      await bookingRef.update({'attended': attended});
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackBar(context, message: '${AppStrings.passUpdateFailed} $e');
+      }
+    }
+  }
+
+  Future<void> _markAllAttended(
+    BuildContext context,
+    List<BookedUserRow> rows,
+  ) async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (final row in rows.where((r) => !r.attended)) {
+      batch.update(row.bookingRef, {'attended': true});
+    }
+    try {
+      await batch.commit();
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackBar(context, message: '${AppStrings.passUpdateFailed} $e');
+      }
+    }
   }
 
   /// Remove a booking and decrement class spotsBooked
@@ -201,6 +251,7 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     required DocumentReference bookingRef,
     required String userId,
     String? paidWith,
+    required bool attended,
   }) {
     final paidLabel = PaidWith.label(paidWith);
     final paidColor = paidWith == PaidWith.onSite || paidWith == PaidWith.event
@@ -316,6 +367,20 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                 ),
               ),
 
+              FilterChip(
+                label: Text(AppStrings.attended),
+                selected: attended,
+                showCheckmark: true,
+                checkmarkColor: Colors.black,
+                selectedColor: AppColors.neonGreen,
+                labelStyle: AppTextStyles.geist14W.copyWith(
+                  color: attended ? Colors.black : AppColors.lightGrey,
+                ),
+                side: BorderSide(color: AppColors.neonGreen),
+                backgroundColor: Colors.transparent,
+                visualDensity: VisualDensity.compact,
+                onSelected: (value) => _setAttended(context, bookingRef, value),
+              ),
               IconButton(
                 icon: Icon(
                   Icons.delete_forever_rounded,

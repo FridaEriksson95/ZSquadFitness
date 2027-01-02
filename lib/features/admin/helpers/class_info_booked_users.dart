@@ -9,8 +9,10 @@ class BookedUserRow {
   final String email;
   final String userId;
   final String? paidWith;
+  final bool attended;
 
   const BookedUserRow({
+    this.attended = false,
     required this.bookingRef,
     required this.userId,
     this.paidWith,
@@ -38,6 +40,7 @@ class ClassInfoBookedUsersHelper {
         bookingRef: doc.reference,
         userId: userId,
         paidWith: doc.data()['paidWith'] as String?,
+        attended: doc.data()['attended'] == true,
         name: data?['Name'] as String? ?? AppStrings.unknown,
         phone: data?['Phone'] as String? ?? AppStrings.unknown,
         email: data?['Email'] as String? ?? AppStrings.unknown,

@@ -267,9 +267,10 @@ class AppStrings {
   static const String memberUntil = 'Medlem t.o.m.';
   static const String noMembership = 'Inget medlemskap';
   static const String cardInfo =
-      'Köp 10-kort eller medlemskap på plats, så fyller vi på här.';
-  static const String paysWithClip = 'Ett klipp dras från ditt 10-kort';
-  static const String paysWithClipRepeat = 'Ett klipp dras per pass';
+      'Köp 10-kort eller medlemskap på plats, så fyller vi på här. Ett klipp dras när du har deltagit på ett pass.';
+  static const String paysWithClip = 'Ett klipp dras när du deltagit';
+  static const String paysWithClipRepeat =
+      'Ett klipp per pass dras när du deltagit';
   static const String paysWithMembership = 'Ingår i ditt medlemskap';
   static const String paysOnSite = 'Betala med Swish på plats';
   static const String paidMembership = 'Medlem';
@@ -287,4 +288,10 @@ class AppStrings {
   static const String endMembership = 'Avsluta';
   static const String close = 'STÄNG';
   static const String passUpdateFailed = 'Kunde inte spara:';
+  static const String tenCardLabel = '10-\nKORT';
+  static const String cardFull = 'Kortet är fullt – köp ett nytt på plats';
+  static const String moreClipsPrefix = '+';
+  static const String moreClipsSuffix = 'klipp på nästa kort';
+  static const String attended = 'Deltagit';
+  static const String markAllAttended = 'Alla deltagit';
 }
