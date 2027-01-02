@@ -6,6 +6,7 @@ import 'package:zsquadfitness/core/services/auth.dart';
 import 'package:zsquadfitness/core/services/database.dart';
 import 'package:zsquadfitness/features/profile/helpers/edit_dialog.dart';
 import 'package:zsquadfitness/features/profile/widgets/profile_monthly_charts.dart';
+import 'package:zsquadfitness/features/profile/widgets/pass_card.dart';
 import 'package:zsquadfitness/features/profile/widgets/profile_weekly_charts.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_appbar.dart';
@@ -110,7 +111,14 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: headerCard),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          headerCard,
+                          PassCard(uid: currentUser.uid),
+                        ],
+                      ),
+                    ),
                     gapW12,
                     Expanded(child: statsCard),
                   ],
@@ -118,7 +126,7 @@ class _ProfilePageState extends State<ProfilePage> {
               )
             else ...[
               headerCard,
-              gapH15,
+              PassCard(uid: currentUser.uid),
               statsCard,
             ],
             gapH15,

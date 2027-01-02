@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
+import 'package:zsquadfitness/core/services/pass_service.dart';
 import 'package:zsquadfitness/core/utils/email_launcher.dart';
 import 'package:zsquadfitness/features/admin/helpers/class_info_booked_users.dart';
+import 'package:zsquadfitness/features/admin/widgets/pass_dialog.dart';
 import 'package:zsquadfitness/shared/ui/components/confirmation_dialog.dart';
 import 'package:zsquadfitness/shared/ui/components/snackbar_utils.dart';
 import 'package:zsquadfitness/shared/ui/components/stream_builder_view.dart';
@@ -96,7 +98,8 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                       ),
                       builder: (context, usersSnap) {
                         if (usersSnap.connectionState ==
-                            ConnectionState.waiting) {
+                                ConnectionState.waiting &&
+                            !usersSnap.hasData) {
                           return Padding(padding: paddingAll24, child: cpi);
                         }
 
@@ -105,29 +108,45 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Padding(
-                              padding: paddingAll8,
-                              child: OutlinedButton.icon(
-                                onPressed: () async {
-                                  final emails =
-                                      ClassInfoBookedUsersHelper.extractValidEmails(
-                                        rows,
-                                      );
-
-                                  if (!context.mounted) return;
-                                  await openEmailToClients(
-                                    context,
-                                    emails: emails,
-                                    subject: _emailSubject,
-                                  );
-                                },
-                                icon: Icon(
-                                  Icons.email_outlined,
-                                  color: AppColors.neonGreen,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: rows.every((r) => r.attended)
+                                      ? null
+                                      : () => _markAllAttended(context, rows),
+                                  icon: Icon(
+                                    Icons.done_all_rounded,
+                                    color: AppColors.neonGreen,
+                                  ),
+                                  label: Text(AppStrings.markAllAttended),
+                                  style: outlinedButtonNG,
                                 ),
-                                label: Text(AppStrings.emailAllBooked),
-                                style: outlinedButtonNG,
-                              ),
+                                Padding(
+                                  padding: paddingAll8,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final emails =
+                                          ClassInfoBookedUsersHelper.extractValidEmails(
+                                            rows,
+                                          );
+
+                                      if (!context.mounted) return;
+                                      await openEmailToClients(
+                                        context,
+                                        emails: emails,
+                                        subject: _emailSubject,
+                                      );
+                                    },
+                                    icon: Icon(
+                                      Icons.email_outlined,
+                                      color: AppColors.neonGreen,
+                                    ),
+                                    label: Text(AppStrings.emailAllBooked),
+                                    style: outlinedButtonNG,
+                                  ),
+                                ),
+                              ],
                             ),
 
                             ListView.builder(
@@ -143,6 +162,9 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   phone: row.phone,
                                   email: row.email,
                                   bookingRef: row.bookingRef,
+                                  userId: row.userId,
+                                  paidWith: row.paidWith,
+                                  attended: row.attended,
                                 );
                               },
                             ),
@@ -159,6 +181,38 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
         ),
       ),
     );
+  }
+
+  /// The applyAttendance function takes or returns the clip
+  Future<void> _setAttended(
+    BuildContext context,
+    DocumentReference bookingRef,
+    bool attended,
+  ) async {
+    try {
+      await bookingRef.update({'attended': attended});
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackBar(context, message: '${AppStrings.passUpdateFailed} $e');
+      }
+    }
+  }
+
+  Future<void> _markAllAttended(
+    BuildContext context,
+    List<BookedUserRow> rows,
+  ) async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (final row in rows.where((r) => !r.attended)) {
+      batch.update(row.bookingRef, {'attended': true});
+    }
+    try {
+      await batch.commit();
+    } catch (e) {
+      if (context.mounted) {
+        showAppSnackBar(context, message: '${AppStrings.passUpdateFailed} $e');
+      }
+    }
   }
 
   /// Remove a booking and decrement class spotsBooked
@@ -195,23 +249,61 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     required String phone,
     required String email,
     required DocumentReference bookingRef,
+    required String userId,
+    String? paidWith,
+    required bool attended,
   }) {
+    final paidLabel = PaidWith.label(paidWith);
+    final paidColor = paidWith == PaidWith.onSite || paidWith == PaidWith.event
+        ? AppColors.gold
+        : AppColors.neonGreen;
     return Padding(
       padding: paddingOnlyLR,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.person_3_outlined,
-                size: 18,
-                color: AppColors.turquise,
-              ),
-              gapW5,
-              Text(name, style: AppTextStyles.vidaLoka22T),
-            ],
+          InkWell(
+            borderRadius: borderRadius6,
+            onTap: () =>
+                PassDialog.show(context, uid: userId, name: name, email: email),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.person_3_outlined,
+                  size: 18,
+                  color: AppColors.turquise,
+                ),
+                gapW5,
+                Flexible(
+                  child: Text(
+                    name,
+                    style: AppTextStyles.vidaLoka22T,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (paidLabel != null) ...[
+                  gapW10,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: borderRadius6,
+                      border: Border.all(color: paidColor),
+                    ),
+                    child: Text(
+                      paidLabel,
+                      style: AppTextStyles.geist14W.copyWith(
+                        fontSize: 12,
+                        color: paidColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
           gapH5,
           Row(
@@ -275,6 +367,20 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                 ),
               ),
 
+              FilterChip(
+                label: Text(AppStrings.attended),
+                selected: attended,
+                showCheckmark: true,
+                checkmarkColor: Colors.black,
+                selectedColor: AppColors.neonGreen,
+                labelStyle: AppTextStyles.geist14W.copyWith(
+                  color: attended ? Colors.black : AppColors.lightGrey,
+                ),
+                side: BorderSide(color: AppColors.neonGreen),
+                backgroundColor: Colors.transparent,
+                visualDensity: VisualDensity.compact,
+                onSelected: (value) => _setAttended(context, bookingRef, value),
+              ),
               IconButton(
                 icon: Icon(
                   Icons.delete_forever_rounded,

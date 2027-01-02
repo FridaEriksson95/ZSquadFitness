@@ -53,14 +53,18 @@ service cloud.firestore {
         allow create: if isOwner(uid)
           && request.resource.data.classId == classId
           && request.resource.data.confirmationStatus in ['pending', 'skipped']
+          && !('paidWith' in request.resource.data)
           && exists(classPath(classId))
           && getAfter(classPath(classId)).data.spotsBooked
             == get(classPath(classId)).data.spotsBooked + 1
           && getAfter(classPath(classId)).data.spotsBooked
             <= get(classPath(classId)).data.spotsTotal;
 
-        // Confirmation status is written by Cloud Functions only.
-        allow update: if false;
+        // Confirmation status and payment are written by Cloud Functions;
+        // the admin only marks attendance, which applyAttendance acts on.
+        allow update: if isAdmin()
+          && changedKeys().hasOnly(['attended'])
+          && request.resource.data.attended is bool;
 
         allow delete: if isAdmin() || (isOwner(uid) && (
           !exists(classPath(classId))
@@ -97,6 +101,21 @@ service cloud.firestore {
             && !existsAfter(bookingPath(request.auth.uid, classId))
           )
         ));
+    }
+
+    // Clips and membership per user. Only the admin changes them here; the
+    // applyAttendance function takes a clip when a client has attended.
+    match /passes/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+          ['clips', 'membershipUntil', 'updatedAt'])
+        && request.resource.data.clips is int
+        && request.resource.data.clips >= 0
+        && request.resource.data.clips <= 1000
+        && (request.resource.data.get('membershipUntil', null) == null
+          || request.resource.data.membershipUntil is timestamp);
+      allow delete: if isAdmin();
     }
 
     // Public so the website can show the same prices without signing in.

@@ -256,3 +256,57 @@ describe('youtube videos', () => {
     await assertFails(setDoc(doc(db('admin'), 'settings/youtube'), {videos: []}));
   });
 });
+
+describe('passes', () => {
+  test('a user can read their own clips but not others', async () => {
+    await seed({'passes/anna': {clips: 5}, 'passes/bert': {clips: 2}});
+    await assertSucceeds(getDoc(doc(db('anna'), 'passes/anna')));
+    await assertFails(getDoc(doc(db('anna'), 'passes/bert')));
+  });
+
+  test('a user cannot give themselves clips or membership', async () => {
+    await seed({'passes/anna': {clips: 0}});
+    await assertFails(updateDoc(doc(db('anna'), 'passes/anna'), {clips: 10}));
+    await assertFails(setDoc(doc(db('bert'), 'passes/bert'), {clips: 10}));
+  });
+
+  test('admin can add a 10-card and set membership', async () => {
+    const fs = db('admin');
+    await assertSucceeds(setDoc(doc(fs, 'passes/anna'), {clips: 10, membershipUntil: null}));
+    await assertSucceeds(updateDoc(doc(fs, 'passes/anna'), {membershipUntil: new Date()}));
+  });
+
+  test('admin cannot set negative clips or unknown fields', async () => {
+    const fs = db('admin');
+    await assertFails(setDoc(doc(fs, 'passes/anna'), {clips: -1}));
+    await assertFails(setDoc(doc(fs, 'passes/anna'), {clips: 1, price: 0}));
+    await assertFails(setDoc(doc(fs, 'passes/anna'), {clips: 1, membershipUntil: 'forever'}));
+  });
+
+  test('a user cannot choose how their booking is paid', async () => {
+    const fs = db('anna');
+    const batch = writeBatch(fs);
+    batch.update(doc(fs, 'classes', 'c1'), {spotsBooked: 1});
+    batch.set(doc(fs, 'users', 'anna', 'bookings', 'c1'), {...booking('c1'), paidWith: 'membership'});
+    await assertFails(batch.commit());
+  });
+});
+
+describe('attendance', () => {
+  beforeEach(async () => {
+    await seed({'users/anna/bookings/c1': {...booking('c1'), paidWith: 'clip'}});
+  });
+
+  test('admin can mark a booking as attended', async () => {
+    await assertSucceeds(updateDoc(doc(db('admin'), 'users/anna/bookings/c1'), {attended: true}));
+  });
+
+  test('admin cannot change anything else on the booking', async () => {
+    await assertFails(updateDoc(doc(db('admin'), 'users/anna/bookings/c1'), {paidWith: 'membership'}));
+    await assertFails(updateDoc(doc(db('admin'), 'users/anna/bookings/c1'), {attended: 'yes'}));
+  });
+
+  test('a user cannot mark themselves as attended', async () => {
+    await assertFails(updateDoc(doc(db('anna'), 'users/anna/bookings/c1'), {attended: true}));
+  });
+});

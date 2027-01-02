@@ -110,15 +110,21 @@ class BottomNavState extends State<BottomNav> {
           final data = snapshot.data!.data();
           isAdmin = data?['isAdmin'] == true;
         }
+        final tabs = [
+          isAdmin
+              ? const AdminDashboard(key: PageStorageKey('admin'))
+              : const BookingsPage(key: PageStorageKey('bookings')),
+          const HomePage(key: PageStorageKey('home')),
+          const ProfilePage(key: PageStorageKey('profile')),
+          const PracticePage(key: PageStorageKey('practice')),
+        ];
+        // Hidden tabs keep their state but don't animate, so the 10-card
+        // punch plays when the profile is actually shown
         final pages = IndexedStack(
           index: currentTabIndex,
           children: [
-            isAdmin
-                ? const AdminDashboard(key: PageStorageKey('admin'))
-                : const BookingsPage(key: PageStorageKey('bookings')),
-            const HomePage(key: PageStorageKey('home')),
-            const ProfilePage(key: PageStorageKey('profile')),
-            const PracticePage(key: PageStorageKey('practice')),
+            for (var i = 0; i < tabs.length; i++)
+              TickerMode(enabled: i == currentTabIndex, child: tabs[i]),
           ],
         );
 

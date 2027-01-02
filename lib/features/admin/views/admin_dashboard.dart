@@ -5,6 +5,7 @@ import 'package:zsquadfitness/shared/ui/components/responsive_layout.dart';
 import 'package:zsquadfitness/shared/ui/extensions/context_extensions.dart';
 import 'package:zsquadfitness/core/utils/query_docs_helper.dart';
 import 'package:zsquadfitness/features/admin/views/class_info.dart';
+import 'package:zsquadfitness/features/admin/views/customers.dart';
 import 'package:zsquadfitness/features/admin/views/upload_class.dart';
 import 'package:zsquadfitness/shared/ui/components/border_card.dart';
 import 'package:zsquadfitness/shared/ui/components/custom_appbar.dart';
@@ -181,13 +182,39 @@ class _AdminDashboardState extends State<AdminDashboard> {
               },
             ),
 
-            TextButton.icon(
-              onPressed: () => EditPricesDialog.show(context),
-              icon: const Icon(Icons.sell_rounded, color: AppColors.gold),
-              label: Text(
-                AppStrings.editPrices,
-                style: AppTextStyles.geist16LG.copyWith(color: AppColors.gold),
-              ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: () => EditPricesDialog.show(context),
+                  icon: const Icon(Icons.sell_rounded, color: AppColors.gold),
+                  label: Text(
+                    AppStrings.editPrices,
+                    style: AppTextStyles.geist16LG.copyWith(
+                      color: AppColors.gold,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          const NarrowContent(child: CustomersPage()),
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.card_membership_rounded,
+                    color: AppColors.gold,
+                  ),
+                  label: Text(
+                    AppStrings.customers,
+                    style: AppTextStyles.geist16LG.copyWith(
+                      color: AppColors.gold,
+                    ),
+                  ),
+                ),
+              ],
             ),
             TabBar(
               labelColor: AppColors.gold,

@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:zsquadfitness/core/services/pass_service.dart';
 import 'package:zsquadfitness/core/services/price_service.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
@@ -170,6 +173,8 @@ class BookingDialogSummary extends StatelessWidget {
                     },
                   ),
                 gapH10,
+                _PaymentLine(classData: classData, repeat: repeatBooking),
+                gapH10,
 
                 divider300,
               ],
@@ -188,6 +193,64 @@ class BookingDialogSummary extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Tells the client if the booking uses a clip, the membership or Swish on
+/// site (event classes never take clips, but are free for members); the applyBookingPass function makes the same choice when booking
+class _PaymentLine extends StatelessWidget {
+  final Map<String, dynamic> classData;
+  final bool repeat;
+
+  const _PaymentLine({required this.classData, required this.repeat});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
+
+    return StreamBuilder<UserPass>(
+      stream: PassService().streamPass(uid),
+      builder: (context, snapshot) {
+        final pass = snapshot.data;
+        if (pass == null) return const SizedBox(height: 20);
+
+        final classDate = (classData['dateRaw'] as Timestamp?)?.toDate();
+        final (icon, text) = switch (pass) {
+          _ when pass.coversDate(classDate) => (
+            Icons.card_membership_rounded,
+            AppStrings.paysWithMembership,
+          ),
+          _ when classData['eventPrice'] is num => (
+            Icons.phone_iphone_rounded,
+            AppStrings.paysEventOnSite,
+          ),
+          _ when pass.clips > 0 => (
+            Icons.confirmation_number_outlined,
+            '${repeat ? AppStrings.paysWithClipRepeat : AppStrings.paysWithClip}'
+                ' (${pass.clips} ${AppStrings.clipsLeft})',
+          ),
+          _ => (Icons.phone_iphone_rounded, AppStrings.paysOnSite),
+        };
+
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppColors.neonGreen, size: 18),
+            gapW5,
+            Flexible(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.geist14W.copyWith(
+                  color: AppColors.neonGreen,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

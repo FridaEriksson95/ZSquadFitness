@@ -9,6 +9,7 @@ import {defineSecret, defineString} from "firebase-functions/params";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {Resend} from "resend";
 
 admin.initializeApp();
@@ -187,14 +188,14 @@ export const deleteUserAccountData = onCall(
 
     // Only upcoming classes get their spot back, past classes keep their
     // count so the admin statistics don't change afterwards.
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     for (const [classId, count] of classCounts.entries()) {
       const classRef = db.collection("classes").doc(classId);
       await db.runTransaction(async (tx) => {
         const snap = await tx.get(classRef);
         if (!snap.exists) return;
         const dateRaw = snap.data()?.dateRaw as
-          admin.firestore.Timestamp | undefined;
+          Timestamp | undefined;
         if (dateRaw && dateRaw.toMillis() < now.toMillis()) return;
         const booked = Number(snap.data()?.spotsBooked ?? 0);
         tx.update(classRef, {spotsBooked:
@@ -205,6 +206,7 @@ export const deleteUserAccountData = onCall(
     await commitInBatches((batch, doc) => batch.delete(doc.ref),
       bookingsSnap.docs);
 
+    await db.collection("passes").doc(uid).delete();
     await db.collection("users").doc(uid).delete();
 
     await admin.auth().deleteUser(uid);
@@ -286,8 +288,8 @@ export const sendBookingConfirmation = onDocumentCreated(
 
       await snapshot.ref.update({
         confirmationStatus: ConfirmationStatus.sent,
-        confirmationSentAt: admin.firestore.FieldValue.serverTimestamp(),
-        confirmationError: admin.firestore.FieldValue.delete(),
+        confirmationSentAt: FieldValue.serverTimestamp(),
+        confirmationError: FieldValue.delete(),
       });
 
       logger.info("Booking confirmation sent", {
@@ -337,7 +339,7 @@ export const onClassDeleted = onDocumentDeleted(
       count: bookingsSnap.size,
     });
 
-    const dateRaw = classData.dateRaw as admin.firestore.Timestamp | undefined;
+    const dateRaw = classData.dateRaw as Timestamp | undefined;
     if (!dateRaw || dateRaw.toMillis() < Date.now()) return;
 
     const resend = new Resend(RESEND_API_KEY.value());
@@ -390,8 +392,8 @@ export const onClassUpdated = onDocumentUpdated(
     for (const field of BOOKING_COPY_FIELDS) {
       const oldValue = before[field];
       const newValue = after[field];
-      const same = oldValue instanceof admin.firestore.Timestamp &&
-        newValue instanceof admin.firestore.Timestamp ?
+      const same = oldValue instanceof Timestamp &&
+        newValue instanceof Timestamp ?
         oldValue.isEqual(newValue) :
         oldValue === newValue;
       if (!same) changes[field] = newValue ?? "";
@@ -410,6 +412,132 @@ export const onClassUpdated = onDocumentUpdated(
       fields: Object.keys(changes),
       count: bookingsSnap.size,
     });
+  },
+);
+
+const PaidWith = {
+  membership: "membership",
+  clip: "clip",
+  event: "event",
+  onSite: "onSite",
+} as const;
+
+/**
+ * Decides how a new booking will be paid: a membership covers every class,
+ * events included, up to membershipUntil. Event classes never take clips and
+ * are otherwise paid at their own price on site. Else a clip
+ * if the client has more clips than upcoming bookings already counting on
+ * one, and else Swish on site. The clip itself is taken by applyAttendance
+ * when the admin marks the client as attended.
+ */
+export const applyBookingPass = onDocumentCreated(
+  "users/{userId}/bookings/{bookingId}",
+  async (event) => {
+    const {userId, bookingId} = event.params;
+    const db = admin.firestore();
+    const bookingRef = event.data?.ref;
+    if (!bookingRef) return;
+    const classRef = db.collection("classes").doc(bookingId);
+    const passRef = db.collection("passes").doc(userId);
+    const clipBookings = db.collection("users").doc(userId)
+      .collection("bookings").where("paidWith", "==", PaidWith.clip);
+
+    const paidWith = await db.runTransaction(async (tx) => {
+      const [bookingSnap, classSnap, passSnap, clipSnap] = await Promise.all([
+        tx.get(bookingRef),
+        tx.get(classRef),
+        tx.get(passRef),
+        tx.get(clipBookings),
+      ]);
+      // Retried events and bookings cancelled right away
+      if (!bookingSnap.exists || bookingSnap.data()?.paidWith) return null;
+
+      const classData = classSnap.data() ?? {};
+      const pass = passSnap.data() ?? {};
+      const classDate = classData.dateRaw as Timestamp | undefined;
+      const membershipUntil = pass.membershipUntil as
+        Timestamp | null | undefined;
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const reserved = clipSnap.docs.filter((d) => {
+        const date = d.data().dateRaw as Timestamp | undefined;
+        return !d.data().clipUsed &&
+          (date?.toMillis() ?? 0) >= startOfToday.getTime();
+      }).length;
+
+      let result: string;
+      if (membershipUntil && classDate &&
+        classDate.toMillis() <= membershipUntil.toMillis()) {
+        result = PaidWith.membership;
+      } else if (typeof classData.eventPrice === "number") {
+        result = PaidWith.event;
+      } else if (Number(pass.clips ?? 0) > reserved) {
+        result = PaidWith.clip;
+      } else {
+        result = PaidWith.onSite;
+      }
+      tx.update(bookingRef, {paidWith: result});
+      return result;
+    });
+    logger.info("Booking payment set", {userId, bookingId, paidWith});
+  },
+);
+
+/**
+ * Takes one clip when the admin marks a client as attended at a regular
+ * (non-event) class, or pays on site when the clips have run out, and gives
+ * the clip back if the mark is removed.
+ */
+export const applyAttendance = onDocumentUpdated(
+  "users/{userId}/bookings/{bookingId}",
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    const bookingRef = event.data?.after.ref;
+    if (!before || !after || !bookingRef ||
+      !!before.attended === !!after.attended) return;
+
+    const {userId, bookingId} = event.params;
+    const db = admin.firestore();
+    const passRef = db.collection("passes").doc(userId);
+    const classRef = db.collection("classes").doc(bookingId);
+
+    await db.runTransaction(async (tx) => {
+      const [bookingSnap, passSnap, classSnap] = await Promise.all([
+        tx.get(bookingRef),
+        tx.get(passRef),
+        tx.get(classRef),
+      ]);
+      const booking = bookingSnap.data();
+      if (!booking) return;
+      const clips = Number(passSnap.data()?.clips ?? 0);
+      // Checked again here since a class can become an event after booking
+      const isEvent = typeof classSnap.data()?.eventPrice === "number";
+      const usesClip = !isEvent && (booking.paidWith === PaidWith.clip ||
+        booking.paidWith === PaidWith.onSite);
+
+      if (booking.attended && !booking.clipUsed && usesClip) {
+        if (clips > 0) {
+          tx.update(passRef, {
+            clips: clips - 1,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          tx.update(bookingRef, {paidWith: PaidWith.clip, clipUsed: true});
+        } else {
+          tx.update(bookingRef, {paidWith: PaidWith.onSite});
+        }
+      } else if (!booking.attended && booking.clipUsed) {
+        if (passSnap.exists) {
+          tx.update(passRef, {
+            clips: clips + 1,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+        tx.update(bookingRef, {clipUsed: false});
+      }
+    });
+    logger.info("Attendance applied", {userId, bookingId,
+      attended: !!after.attended});
   },
 );
 
@@ -458,7 +586,7 @@ export const syncYoutubeVideos = onSchedule(
 
     await admin.firestore().doc("settings/youtube").set({
       videos,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     logger.info(`Synced ${videos.length} YouTube videos`);
   },
