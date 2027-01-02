@@ -9,6 +9,7 @@ import {defineSecret, defineString} from "firebase-functions/params";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {Resend} from "resend";
 
 admin.initializeApp();
@@ -187,14 +188,14 @@ export const deleteUserAccountData = onCall(
 
     // Only upcoming classes get their spot back, past classes keep their
     // count so the admin statistics don't change afterwards.
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     for (const [classId, count] of classCounts.entries()) {
       const classRef = db.collection("classes").doc(classId);
       await db.runTransaction(async (tx) => {
         const snap = await tx.get(classRef);
         if (!snap.exists) return;
         const dateRaw = snap.data()?.dateRaw as
-          admin.firestore.Timestamp | undefined;
+          Timestamp | undefined;
         if (dateRaw && dateRaw.toMillis() < now.toMillis()) return;
         const booked = Number(snap.data()?.spotsBooked ?? 0);
         tx.update(classRef, {spotsBooked:
@@ -205,6 +206,7 @@ export const deleteUserAccountData = onCall(
     await commitInBatches((batch, doc) => batch.delete(doc.ref),
       bookingsSnap.docs);
 
+    await db.collection("passes").doc(uid).delete();
     await db.collection("users").doc(uid).delete();
 
     await admin.auth().deleteUser(uid);
@@ -286,8 +288,8 @@ export const sendBookingConfirmation = onDocumentCreated(
 
       await snapshot.ref.update({
         confirmationStatus: ConfirmationStatus.sent,
-        confirmationSentAt: admin.firestore.FieldValue.serverTimestamp(),
-        confirmationError: admin.firestore.FieldValue.delete(),
+        confirmationSentAt: FieldValue.serverTimestamp(),
+        confirmationError: FieldValue.delete(),
       });
 
       logger.info("Booking confirmation sent", {
@@ -337,7 +339,7 @@ export const onClassDeleted = onDocumentDeleted(
       count: bookingsSnap.size,
     });
 
-    const dateRaw = classData.dateRaw as admin.firestore.Timestamp | undefined;
+    const dateRaw = classData.dateRaw as Timestamp | undefined;
     if (!dateRaw || dateRaw.toMillis() < Date.now()) return;
 
     const resend = new Resend(RESEND_API_KEY.value());
@@ -390,8 +392,8 @@ export const onClassUpdated = onDocumentUpdated(
     for (const field of BOOKING_COPY_FIELDS) {
       const oldValue = before[field];
       const newValue = after[field];
-      const same = oldValue instanceof admin.firestore.Timestamp &&
-        newValue instanceof admin.firestore.Timestamp ?
+      const same = oldValue instanceof Timestamp &&
+        newValue instanceof Timestamp ?
         oldValue.isEqual(newValue) :
         oldValue === newValue;
       if (!same) changes[field] = newValue ?? "";
@@ -410,6 +412,95 @@ export const onClassUpdated = onDocumentUpdated(
       fields: Object.keys(changes),
       count: bookingsSnap.size,
     });
+  },
+);
+
+const PaidWith = {
+  membership: "membership",
+  clip: "clip",
+  event: "event",
+  onSite: "onSite",
+} as const;
+
+/**
+ * Decides how a new booking is paid: event classes have their own price,
+ * a membership covers classes up to membershipUntil, otherwise one clip is
+ * taken from the 10-card, and without clips the client pays on site.
+ */
+export const applyBookingPass = onDocumentCreated(
+  "users/{userId}/bookings/{bookingId}",
+  async (event) => {
+    const {userId, bookingId} = event.params;
+    const db = admin.firestore();
+    const bookingRef = event.data?.ref;
+    if (!bookingRef) return;
+    const classRef = db.collection("classes").doc(bookingId);
+    const passRef = db.collection("passes").doc(userId);
+
+    const paidWith = await db.runTransaction(async (tx) => {
+      const [bookingSnap, classSnap, passSnap] = await Promise.all([
+        tx.get(bookingRef),
+        tx.get(classRef),
+        tx.get(passRef),
+      ]);
+      // Retried events and bookings cancelled right away
+      if (!bookingSnap.exists || bookingSnap.data()?.paidWith) return null;
+
+      const classData = classSnap.data() ?? {};
+      const pass = passSnap.data() ?? {};
+      const classDate = classData.dateRaw as
+        Timestamp | undefined;
+      const membershipUntil = pass.membershipUntil as
+        Timestamp | null | undefined;
+      const clips = Number(pass.clips ?? 0);
+
+      let result: string;
+      if (typeof classData.eventPrice === "number") {
+        result = PaidWith.event;
+      } else if (membershipUntil && classDate &&
+        classDate.toMillis() <= membershipUntil.toMillis()) {
+        result = PaidWith.membership;
+      } else if (clips > 0) {
+        result = PaidWith.clip;
+        tx.update(passRef, {
+          clips: clips - 1,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      } else {
+        result = PaidWith.onSite;
+      }
+      tx.update(bookingRef, {paidWith: result});
+      return result;
+    });
+    logger.info("Booking payment set", {userId, bookingId, paidWith});
+  },
+);
+
+/**
+ * Gives the clip back when a booking paid with a clip is cancelled before
+ * the class starts, also when the admin deletes an upcoming class.
+ */
+export const refundBookingClip = onDocumentDeleted(
+  "users/{userId}/bookings/{bookingId}",
+  async (event) => {
+    const booking = event.data?.data();
+    if (booking?.paidWith !== PaidWith.clip) return;
+    const classDate = booking.dateRaw as Timestamp | undefined;
+    if (!classDate || classDate.toMillis() <= Date.now()) return;
+
+    const {userId, bookingId} = event.params;
+    const db = admin.firestore();
+    const passRef = db.collection("passes").doc(userId);
+    await db.runTransaction(async (tx) => {
+      const passSnap = await tx.get(passRef);
+      // The account has been deleted
+      if (!passSnap.exists) return;
+      tx.update(passRef, {
+        clips: Number(passSnap.data()?.clips ?? 0) + 1,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
+    logger.info("Clip refunded", {userId, bookingId});
   },
 );
 
@@ -458,7 +549,7 @@ export const syncYoutubeVideos = onSchedule(
 
     await admin.firestore().doc("settings/youtube").set({
       videos,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     logger.info(`Synced ${videos.length} YouTube videos`);
   },
