@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 
 /// Helpers for Firestore timestamps used in date filtering
 extension TimestampX on Timestamp? {
@@ -20,4 +21,8 @@ extension TimestampX on Timestamp? {
 extension DateTimeX on DateTime {
   bool get isPast => isBefore(DateTime.now());
   bool get isUpcomingOrToday => !isBefore(DateTime.now());
+
+  /// For example "31 jan 2027"
+  String get shortSv =>
+      DateFormat('d MMM yyyy', 'sv_SE').format(this).replaceAll('.', '');
 }

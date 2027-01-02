@@ -260,4 +260,31 @@ class AppStrings {
       'https://www.youtube.com/channel/UCweD67qN7scRpHdF4uLXA8w';
   static const String upcomingClasses = 'KOMMANDE PASS';
   static const String unknown = 'Okänd';
+
+  //Passes
+  static const String myCard = 'Mitt Z Squad-kort';
+  static const String clipsLeft = 'klipp kvar';
+  static const String memberUntil = 'Medlem t.o.m.';
+  static const String noMembership = 'Inget medlemskap';
+  static const String cardInfo =
+      'Köp 10-kort eller medlemskap på plats, så fyller vi på här.';
+  static const String paysWithClip = 'Ett klipp dras från ditt 10-kort';
+  static const String paysWithClipRepeat = 'Ett klipp dras per pass';
+  static const String paysWithMembership = 'Ingår i ditt medlemskap';
+  static const String paysOnSite = 'Betala med Swish på plats';
+  static const String paidMembership = 'Medlem';
+  static const String paidClip = 'Klipp';
+  static const String paidEvent = 'Event';
+  static const String paidOnSite = 'Swish på plats';
+  static const String customers = 'Kunder & kort';
+  static const String customersTitle = 'KUNDER';
+  static const String searchCustomer = 'Sök namn eller e-post';
+  static const String noCustomers = 'Inga kunder hittades';
+  static const String clips = 'Klipp';
+  static const String addTenCard = '+ 10-kort';
+  static const String membership = 'Medlemskap';
+  static const String extendMembership = '+ 1 månad';
+  static const String endMembership = 'Avsluta';
+  static const String close = 'STÄNG';
+  static const String passUpdateFailed = 'Kunde inte spara:';
 }

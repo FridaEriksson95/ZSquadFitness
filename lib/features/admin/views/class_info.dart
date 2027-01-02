@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:zsquadfitness/core/constants/app_strings.dart';
 import 'package:zsquadfitness/core/constants/gaps_styles.dart';
+import 'package:zsquadfitness/core/services/pass_service.dart';
 import 'package:zsquadfitness/core/utils/email_launcher.dart';
 import 'package:zsquadfitness/features/admin/helpers/class_info_booked_users.dart';
+import 'package:zsquadfitness/features/admin/widgets/pass_dialog.dart';
 import 'package:zsquadfitness/shared/ui/components/confirmation_dialog.dart';
 import 'package:zsquadfitness/shared/ui/components/snackbar_utils.dart';
 import 'package:zsquadfitness/shared/ui/components/stream_builder_view.dart';
@@ -143,6 +145,8 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
                                   phone: row.phone,
                                   email: row.email,
                                   bookingRef: row.bookingRef,
+                                  userId: row.userId,
+                                  paidWith: row.paidWith,
                                 );
                               },
                             ),
@@ -195,23 +199,60 @@ class _ClassInfoPageState extends State<ClassInfoPage> {
     required String phone,
     required String email,
     required DocumentReference bookingRef,
+    required String userId,
+    String? paidWith,
   }) {
+    final paidLabel = PaidWith.label(paidWith);
+    final paidColor = paidWith == PaidWith.onSite || paidWith == PaidWith.event
+        ? AppColors.gold
+        : AppColors.neonGreen;
     return Padding(
       padding: paddingOnlyLR,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.person_3_outlined,
-                size: 18,
-                color: AppColors.turquise,
-              ),
-              gapW5,
-              Text(name, style: AppTextStyles.vidaLoka22T),
-            ],
+          InkWell(
+            borderRadius: borderRadius6,
+            onTap: () =>
+                PassDialog.show(context, uid: userId, name: name, email: email),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.person_3_outlined,
+                  size: 18,
+                  color: AppColors.turquise,
+                ),
+                gapW5,
+                Flexible(
+                  child: Text(
+                    name,
+                    style: AppTextStyles.vidaLoka22T,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (paidLabel != null) ...[
+                  gapW10,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: borderRadius6,
+                      border: Border.all(color: paidColor),
+                    ),
+                    child: Text(
+                      paidLabel,
+                      style: AppTextStyles.geist14W.copyWith(
+                        fontSize: 12,
+                        color: paidColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
           gapH5,
           Row(

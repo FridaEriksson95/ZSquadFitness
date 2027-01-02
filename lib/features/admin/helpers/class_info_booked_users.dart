@@ -7,9 +7,13 @@ class BookedUserRow {
   final String name;
   final String phone;
   final String email;
+  final String userId;
+  final String? paidWith;
 
   const BookedUserRow({
     required this.bookingRef,
+    required this.userId,
+    this.paidWith,
     required this.name,
     required this.phone,
     required this.email,
@@ -32,6 +36,8 @@ class ClassInfoBookedUsersHelper {
 
       return BookedUserRow(
         bookingRef: doc.reference,
+        userId: userId,
+        paidWith: doc.data()['paidWith'] as String?,
         name: data?['Name'] as String? ?? AppStrings.unknown,
         phone: data?['Phone'] as String? ?? AppStrings.unknown,
         email: data?['Email'] as String? ?? AppStrings.unknown,
