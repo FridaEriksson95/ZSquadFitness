@@ -267,12 +267,14 @@ class AppStrings {
   static const String memberUntil = 'Medlem t.o.m.';
   static const String noMembership = 'Inget medlemskap';
   static const String cardInfo =
-      'Köp 10-kort eller medlemskap på plats, så fyller vi på här. Ett klipp dras när du har deltagit på ett pass.';
+      'Köp 10-kort eller medlemskap på plats, så fyller vi på här. Ett klipp dras när du har deltagit på ett pass. Eventpass betalas separat, men ingår i medlemskapet.';
   static const String paysWithClip = 'Ett klipp dras när du deltagit';
   static const String paysWithClipRepeat =
       'Ett klipp per pass dras när du deltagit';
   static const String paysWithMembership = 'Ingår i ditt medlemskap';
   static const String paysOnSite = 'Betala med Swish på plats';
+  static const String paysEventOnSite =
+      'Eventpass – betala med Swish på plats, klipp gäller inte';
   static const String paidMembership = 'Medlem';
   static const String paidClip = 'Klipp';
   static const String paidEvent = 'Event';

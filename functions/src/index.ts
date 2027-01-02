@@ -423,8 +423,9 @@ const PaidWith = {
 } as const;
 
 /**
- * Decides how a new booking will be paid: event classes have their own
- * price, a membership covers classes up to membershipUntil, otherwise a clip
+ * Decides how a new booking will be paid: a membership covers every class,
+ * events included, up to membershipUntil. Event classes never take clips and
+ * are otherwise paid at their own price on site. Else a clip
  * if the client has more clips than upcoming bookings already counting on
  * one, and else Swish on site. The clip itself is taken by applyAttendance
  * when the admin marks the client as attended.
@@ -465,11 +466,11 @@ export const applyBookingPass = onDocumentCreated(
       }).length;
 
       let result: string;
-      if (typeof classData.eventPrice === "number") {
-        result = PaidWith.event;
-      } else if (membershipUntil && classDate &&
+      if (membershipUntil && classDate &&
         classDate.toMillis() <= membershipUntil.toMillis()) {
         result = PaidWith.membership;
+      } else if (typeof classData.eventPrice === "number") {
+        result = PaidWith.event;
       } else if (Number(pass.clips ?? 0) > reserved) {
         result = PaidWith.clip;
       } else {
@@ -483,8 +484,9 @@ export const applyBookingPass = onDocumentCreated(
 );
 
 /**
- * Takes one clip when the admin marks a client as attended, or pays on site
- * when the clips have run out, and gives the clip back if the mark is removed.
+ * Takes one clip when the admin marks a client as attended at a regular
+ * (non-event) class, or pays on site when the clips have run out, and gives
+ * the clip back if the mark is removed.
  */
 export const applyAttendance = onDocumentUpdated(
   "users/{userId}/bookings/{bookingId}",
@@ -498,17 +500,21 @@ export const applyAttendance = onDocumentUpdated(
     const {userId, bookingId} = event.params;
     const db = admin.firestore();
     const passRef = db.collection("passes").doc(userId);
+    const classRef = db.collection("classes").doc(bookingId);
 
     await db.runTransaction(async (tx) => {
-      const [bookingSnap, passSnap] = await Promise.all([
+      const [bookingSnap, passSnap, classSnap] = await Promise.all([
         tx.get(bookingRef),
         tx.get(passRef),
+        tx.get(classRef),
       ]);
       const booking = bookingSnap.data();
       if (!booking) return;
       const clips = Number(passSnap.data()?.clips ?? 0);
-      const usesClip = booking.paidWith === PaidWith.clip ||
-        booking.paidWith === PaidWith.onSite;
+      // Checked again here since a class can become an event after booking
+      const isEvent = typeof classSnap.data()?.eventPrice === "number";
+      const usesClip = !isEvent && (booking.paidWith === PaidWith.clip ||
+        booking.paidWith === PaidWith.onSite);
 
       if (booking.attended && !booking.clipUsed && usesClip) {
         if (clips > 0) {

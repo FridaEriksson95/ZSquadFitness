@@ -198,7 +198,7 @@ class BookingDialogSummary extends StatelessWidget {
 }
 
 /// Tells the client if the booking uses a clip, the membership or Swish on
-/// site; the applyBookingPass function makes the same choice when booking
+/// site (event classes never take clips, but are free for members); the applyBookingPass function makes the same choice when booking
 class _PaymentLine extends StatelessWidget {
   final Map<String, dynamic> classData;
   final bool repeat;
@@ -218,13 +218,13 @@ class _PaymentLine extends StatelessWidget {
 
         final classDate = (classData['dateRaw'] as Timestamp?)?.toDate();
         final (icon, text) = switch (pass) {
-          _ when classData['eventPrice'] is num => (
-            Icons.phone_iphone_rounded,
-            AppStrings.paysOnSite,
-          ),
           _ when pass.coversDate(classDate) => (
             Icons.card_membership_rounded,
             AppStrings.paysWithMembership,
+          ),
+          _ when classData['eventPrice'] is num => (
+            Icons.phone_iphone_rounded,
+            AppStrings.paysEventOnSite,
           ),
           _ when pass.clips > 0 => (
             Icons.confirmation_number_outlined,
