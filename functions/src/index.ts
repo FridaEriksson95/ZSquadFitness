@@ -423,9 +423,11 @@ const PaidWith = {
 } as const;
 
 /**
- * Decides how a new booking is paid: event classes have their own price,
- * a membership covers classes up to membershipUntil, otherwise one clip is
- * taken from the 10-card, and without clips the client pays on site.
+ * Decides how a new booking will be paid: event classes have their own
+ * price, a membership covers classes up to membershipUntil, otherwise a clip
+ * if the client has more clips than upcoming bookings already counting on
+ * one, and else Swish on site. The clip itself is taken by applyAttendance
+ * when the admin marks the client as attended.
  */
 export const applyBookingPass = onDocumentCreated(
   "users/{userId}/bookings/{bookingId}",
@@ -436,23 +438,31 @@ export const applyBookingPass = onDocumentCreated(
     if (!bookingRef) return;
     const classRef = db.collection("classes").doc(bookingId);
     const passRef = db.collection("passes").doc(userId);
+    const clipBookings = db.collection("users").doc(userId)
+      .collection("bookings").where("paidWith", "==", PaidWith.clip);
 
     const paidWith = await db.runTransaction(async (tx) => {
-      const [bookingSnap, classSnap, passSnap] = await Promise.all([
+      const [bookingSnap, classSnap, passSnap, clipSnap] = await Promise.all([
         tx.get(bookingRef),
         tx.get(classRef),
         tx.get(passRef),
+        tx.get(clipBookings),
       ]);
       // Retried events and bookings cancelled right away
       if (!bookingSnap.exists || bookingSnap.data()?.paidWith) return null;
 
       const classData = classSnap.data() ?? {};
       const pass = passSnap.data() ?? {};
-      const classDate = classData.dateRaw as
-        Timestamp | undefined;
+      const classDate = classData.dateRaw as Timestamp | undefined;
       const membershipUntil = pass.membershipUntil as
         Timestamp | null | undefined;
-      const clips = Number(pass.clips ?? 0);
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const reserved = clipSnap.docs.filter((d) => {
+        const date = d.data().dateRaw as Timestamp | undefined;
+        return !d.data().clipUsed &&
+          (date?.toMillis() ?? 0) >= startOfToday.getTime();
+      }).length;
 
       let result: string;
       if (typeof classData.eventPrice === "number") {
@@ -460,12 +470,8 @@ export const applyBookingPass = onDocumentCreated(
       } else if (membershipUntil && classDate &&
         classDate.toMillis() <= membershipUntil.toMillis()) {
         result = PaidWith.membership;
-      } else if (clips > 0) {
+      } else if (Number(pass.clips ?? 0) > reserved) {
         result = PaidWith.clip;
-        tx.update(passRef, {
-          clips: clips - 1,
-          updatedAt: FieldValue.serverTimestamp(),
-        });
       } else {
         result = PaidWith.onSite;
       }
@@ -477,30 +483,55 @@ export const applyBookingPass = onDocumentCreated(
 );
 
 /**
- * Gives the clip back when a booking paid with a clip is cancelled before
- * the class starts, also when the admin deletes an upcoming class.
+ * Takes one clip when the admin marks a client as attended, or pays on site
+ * when the clips have run out, and gives the clip back if the mark is removed.
  */
-export const refundBookingClip = onDocumentDeleted(
+export const applyAttendance = onDocumentUpdated(
   "users/{userId}/bookings/{bookingId}",
   async (event) => {
-    const booking = event.data?.data();
-    if (booking?.paidWith !== PaidWith.clip) return;
-    const classDate = booking.dateRaw as Timestamp | undefined;
-    if (!classDate || classDate.toMillis() <= Date.now()) return;
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    const bookingRef = event.data?.after.ref;
+    if (!before || !after || !bookingRef ||
+      !!before.attended === !!after.attended) return;
 
     const {userId, bookingId} = event.params;
     const db = admin.firestore();
     const passRef = db.collection("passes").doc(userId);
+
     await db.runTransaction(async (tx) => {
-      const passSnap = await tx.get(passRef);
-      // The account has been deleted
-      if (!passSnap.exists) return;
-      tx.update(passRef, {
-        clips: Number(passSnap.data()?.clips ?? 0) + 1,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      const [bookingSnap, passSnap] = await Promise.all([
+        tx.get(bookingRef),
+        tx.get(passRef),
+      ]);
+      const booking = bookingSnap.data();
+      if (!booking) return;
+      const clips = Number(passSnap.data()?.clips ?? 0);
+      const usesClip = booking.paidWith === PaidWith.clip ||
+        booking.paidWith === PaidWith.onSite;
+
+      if (booking.attended && !booking.clipUsed && usesClip) {
+        if (clips > 0) {
+          tx.update(passRef, {
+            clips: clips - 1,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          tx.update(bookingRef, {paidWith: PaidWith.clip, clipUsed: true});
+        } else {
+          tx.update(bookingRef, {paidWith: PaidWith.onSite});
+        }
+      } else if (!booking.attended && booking.clipUsed) {
+        if (passSnap.exists) {
+          tx.update(passRef, {
+            clips: clips + 1,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+        tx.update(bookingRef, {clipUsed: false});
+      }
     });
-    logger.info("Clip refunded", {userId, bookingId});
+    logger.info("Attendance applied", {userId, bookingId,
+      attended: !!after.attended});
   },
 );
 

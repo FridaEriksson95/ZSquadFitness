@@ -115,8 +115,8 @@ firebase deploy --only functions
 - `deleteUserAccountData` – raderar konto och bokningar
 - `onClassDeleted` – tar bort bokningar och mejlar deltagarna när ett kommande pass raderas
 - `onClassUpdated` – uppdaterar titel, tid och plats på bokningarna när ett pass ändras
-- `applyBookingPass` – sätter hur en ny bokning betalas (`paidWith`): eventpass, medlemskap om det gäller passets datum, annars ett klipp från 10-kortet i `passes/{uid}`, och utan klipp Swish på plats
-- `refundBookingClip` – ger tillbaka klippet när en bokning betald med klipp avbokas före passet
+- `applyBookingPass` – sätter hur en ny bokning betalas (`paidWith`): eventpass, medlemskap om det gäller passets datum, klipp om kunden har fler klipp i `passes/{uid}` än kommande bokningar som räknar med ett, annars Swish på plats
+- `applyAttendance` – drar ett klipp när admin markerar en bokning som deltagit (eller sätter Swish på plats om klippen är slut) och ger tillbaka klippet om markeringen tas bort
 - `syncYoutubeVideos` – hämtar de 15 senaste klippen från YouTube-kanalens öppna flöde var 30:e minut till `settings/youtube`, som *Koreografier* i appen och på hemsidan läser. Första deployen frågar efter `YOUTUBE_CHANNEL_ID` (börjar med `UC`, står efter `/channel/` i adressfältet i YouTube Studio) och sparar det i `functions/.env.zsquadfitness`.
 
 ## 🌐 Hemsida och webbapp

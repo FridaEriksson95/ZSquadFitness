@@ -291,3 +291,22 @@ describe('passes', () => {
     await assertFails(batch.commit());
   });
 });
+
+describe('attendance', () => {
+  beforeEach(async () => {
+    await seed({'users/anna/bookings/c1': {...booking('c1'), paidWith: 'clip'}});
+  });
+
+  test('admin can mark a booking as attended', async () => {
+    await assertSucceeds(updateDoc(doc(db('admin'), 'users/anna/bookings/c1'), {attended: true}));
+  });
+
+  test('admin cannot change anything else on the booking', async () => {
+    await assertFails(updateDoc(doc(db('admin'), 'users/anna/bookings/c1'), {paidWith: 'membership'}));
+    await assertFails(updateDoc(doc(db('admin'), 'users/anna/bookings/c1'), {attended: 'yes'}));
+  });
+
+  test('a user cannot mark themselves as attended', async () => {
+    await assertFails(updateDoc(doc(db('anna'), 'users/anna/bookings/c1'), {attended: true}));
+  });
+});
